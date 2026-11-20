@@ -87,7 +87,11 @@ jobs:
           rm tc-assets.tar.gz
 
       - name: Build the release APK
-        run: ./gradlew :app:assembleRelease -PtmVersionName="${{ inputs.version }}"
+        # The repo holds gradlew without its executable bit (the API push
+        # does not keep file modes), so it is set here before running it.
+        run: |
+          chmod +x gradlew scripts/check-16kb.sh
+          ./gradlew :app:assembleRelease -PtmVersionName="${{ inputs.version }}"
 
       - name: Check the 16 KB page-size gate
         run: scripts/check-16kb.sh app/build/outputs/apk/release/app-universal-release.apk
