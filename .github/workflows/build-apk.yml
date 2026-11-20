@@ -50,7 +50,12 @@ jobs:
           if [ -z "$SDKMANAGER" ]; then echo "no sdkmanager under $ANDROID_HOME/cmdline-tools:"; ls -R "$ANDROID_HOME/cmdline-tools"; exit 1; fi
           echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "platforms;android-37" "build-tools;35.0.0" "build-tools;36.0.0"
+          "$SDKMANAGER" "platform-tools" "platforms;android-37.0" "build-tools;35.0.0" "build-tools;36.0.0"
+          # The platform package is named android-37.0, but Gradle looks for
+          # a platforms/android-37 directory for compileSdk 37.
+          if [ ! -d "$ANDROID_HOME/platforms/android-37" ] && [ -d "$ANDROID_HOME/platforms/android-37.0" ]; then
+            cp -r "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
+          fi
 
       - name: Write local.properties from secrets
         run: |
