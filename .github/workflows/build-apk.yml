@@ -39,7 +39,17 @@ jobs:
           java-version: 21
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        # The ubuntu runner already ships an Android SDK with cmdline-tools.
+        # android-actions/setup-android@v3 fails here: it runs
+        # `sdkmanager tools` and the obsolete `tools` package no longer
+        # exists in the SDK repository (exit 1). Install the components
+        # this build needs directly instead.
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 2 -name sdkmanager -type f | head -n 1)
+          echo "sdkmanager: $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "platforms;android-37" "build-tools;35.0.0" "build-tools;36.0.0"
 
       - name: Write local.properties from secrets
         run: |
@@ -93,4 +103,3 @@ jobs:
           name: tc-${{ inputs.version }}
           path: app/build/outputs/apk/release/app-universal-release.apk
           if-no-files-found: error
-          
