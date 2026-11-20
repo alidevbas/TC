@@ -46,7 +46,8 @@ jobs:
         # this build needs directly instead.
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 2 -name sdkmanager -type f | head -n 1)
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -name sdkmanager -type f | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then echo "no sdkmanager under $ANDROID_HOME/cmdline-tools:"; ls -R "$ANDROID_HOME/cmdline-tools"; exit 1; fi
           echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
           "$SDKMANAGER" "platform-tools" "platforms;android-35" "platforms;android-37" "build-tools;35.0.0" "build-tools;36.0.0"
