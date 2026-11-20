@@ -76,17 +76,6 @@ jobs:
             echo "keyPassword=${{ secrets.TC_KEYSTORE_PASSWORD }}"
           } > keystore.properties
 
-      - name: Restore the source tree from R2
-        # The connector cannot push the tree's thousands of files (the Git
-        # Data API is not accessible to this installation), so the source
-        # travels as one archive on the private R2 server instead. The repo
-        # holds this workflow; the workflow restores the tree, then builds.
-        run: |
-          curl -fsSL -o tc-source.tar.gz https://pub-12142b7a9e7f42f1bcb2ada400c7adb8.r2.dev/tc-source.tar.gz
-          echo "a090c20f0f70278b4a10c6edf7d376bc6e6e811110cddc0482433ad14f7e6f8a  tc-source.tar.gz" | sha256sum -c -
-          tar -xzf tc-source.tar.gz
-          rm tc-source.tar.gz
-
       - name: Restore binary assets (fonts, images)
         # The connector that uploads this tree cannot carry binary files, so
         # the fonts and images travel as one archive on the private R2 server
