@@ -1,0 +1,96 @@
+# Build TC's release APK on GitHub Actions.
+#
+# The Muse VM cannot run Gradle: its Direct network protocols policy cuts
+# Java TCP even after approval, so the Gradle daemon never connects. GitHub's
+# runners have no such block, so the release build happens here instead.
+#
+# How to use it (once, by the repo owner):
+#   1. Create an empty private repo on GitHub and push this tree to it.
+#   2. In the repo's Settings -> Secrets and variables -> Actions, add:
+#        TG_API_ID           the Telegram api_id from local.properties
+#        TG_API_HASH         the Telegram api_hash from local.properties
+#        TMDB_API_KEY        the TMDB key from local.properties
+#        TC_KEYSTORE_BASE64  base64 of tc-release.keystore (never commit the file)
+#        TC_KEYSTORE_PASSWORD  the store and key password from keystore.properties
+#   3. Run the workflow from the Actions tab (it asks for the version name).
+#   4. Download the APK from the run's artifacts and send it to the agent:
+#      the agent verifies it and, after the user's approval, uploads it to
+#      the private R2 update server. The workflow never uploads to R2 itself.
+name: Build TC release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version name to build (x.y.z)
+        required: true
+        default: 1.0.0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Write local.properties from secrets
+        run: |
+          {
+            echo "sdk.dir=$ANDROID_HOME"
+            echo "TG_API_ID=${{ secrets.TG_API_ID }}"
+            echo "TG_API_HASH=${{ secrets.TG_API_HASH }}"
+            echo "TMDB_API_KEY=${{ secrets.TMDB_API_KEY }}"
+          } > local.properties
+
+      - name: Restore the release keystore from secrets
+        run: |
+          echo "${{ secrets.TC_KEYSTORE_BASE64 }}" | base64 -d > tc-release.keystore
+          {
+            echo "storeFile=tc-release.keystore"
+            echo "storePassword=${{ secrets.TC_KEYSTORE_PASSWORD }}"
+            echo "keyAlias=tc"
+            echo "keyPassword=${{ secrets.TC_KEYSTORE_PASSWORD }}"
+          } > keystore.properties
+
+      - name: Restore the source tree from R2
+        # The connector cannot push the tree's thousands of files (the Git
+        # Data API is not accessible to this installation), so the source
+        # travels as one archive on the private R2 server instead. The repo
+        # holds this workflow; the workflow restores the tree, then builds.
+        run: |
+          curl -fsSL -o tc-source.tar.gz https://pub-12142b7a9e7f42f1bcb2ada400c7adb8.r2.dev/tc-source.tar.gz
+          echo "a090c20f0f70278b4a10c6edf7d376bc6e6e811110cddc0482433ad14f7e6f8a  tc-source.tar.gz" | sha256sum -c -
+          tar -xzf tc-source.tar.gz
+          rm tc-source.tar.gz
+
+      - name: Restore binary assets (fonts, images)
+        # The connector that uploads this tree cannot carry binary files, so
+        # the fonts and images travel as one archive on the private R2 server
+        # instead. Verify its hash, then unpack it over the checkout.
+        run: |
+          curl -fsSL -o tc-assets.tar.gz https://pub-12142b7a9e7f42f1bcb2ada400c7adb8.r2.dev/tc-assets.tar.gz
+          echo "0001dcb4b03f64bf6cf5e7cac6c256374ec6fab0cc094f8bc4bf0faa2cbe9c35  tc-assets.tar.gz" | sha256sum -c -
+          tar -xzf tc-assets.tar.gz
+          rm tc-assets.tar.gz
+
+      - name: Build the release APK
+        run: ./gradlew :app:assembleRelease -PtmVersionName="${{ inputs.version }}"
+
+      - name: Check the 16 KB page-size gate
+        run: scripts/check-16kb.sh app/build/outputs/apk/release/app-universal-release.apk
+
+      - name: Upload the APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: tc-${{ inputs.version }}
+          path: app/build/outputs/apk/release/app-universal-release.apk
+          if-no-files-found: error
+          
