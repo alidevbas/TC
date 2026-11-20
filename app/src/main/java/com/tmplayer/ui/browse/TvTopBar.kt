@@ -171,6 +171,11 @@ internal fun TvTopBar(
     fun focusOf(tab: TvBarTab, own: FocusRequester) = if (target == tab) currentFocus else own
     val searchRequester = if (searchOpen) currentFocus else searchFocus
     val profileRequester = if (!searchOpen && current == null) currentFocus else profileFocus
+    // Glass reads are @Composable getters, so they are taken here, in the composable scope:
+    // drawBehind runs in a DrawScope, where a composable read is not allowed.
+    val glassFill = Glass.fillStrong
+    val glassSheen = Glass.sheen
+    val glassBorder = Glass.border
 
     Box(
         modifier
@@ -181,10 +186,10 @@ internal fun TvTopBar(
             .drawBehind {
                 val amount = solid()
                 if (amount > 0f) {
-                    drawRect(color = Glass.fillStrong, alpha = amount)
-                    drawRect(brush = Glass.sheen, alpha = amount)
+                    drawRect(color = glassFill, alpha = amount)
+                    drawRect(brush = glassSheen, alpha = amount)
                     drawLine(
-                        color = Glass.border,
+                        color = glassBorder,
                         start = androidx.compose.ui.geometry.Offset(0f, size.height),
                         end = androidx.compose.ui.geometry.Offset(size.width, size.height),
                         strokeWidth = 1.dp.toPx(),
