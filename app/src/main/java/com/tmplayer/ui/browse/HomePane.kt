@@ -84,7 +84,6 @@ import com.tmplayer.data.HomeRows
 import com.tmplayer.data.HomeSection
 import com.tmplayer.data.categoriesOf
 import com.tmplayer.data.collect
-import com.tmplayer.data.filteredFor
 import com.tmplayer.data.forChat
 import com.tmplayer.data.matches
 import com.tmplayer.data.MediaItem
@@ -151,13 +150,6 @@ internal fun HomePane(
     onHoldMedia: (MediaItem, String) -> Unit,
     onSeeContinue: () -> Unit,
     onOpenChat: (Long) -> Unit,
-    /**
-     * True when no chat is starred, so Home has no chat rows to show and says how to get them.
-     * Not needed when [rows] is empty: the empty state already says the same.
-     */
-    noFavourites: Boolean = false,
-    /** The phone's "Choose favourites": the chat list, its rows answering a tap with a star. Null leaves the card without a button. */
-    onChooseFavourites: (() -> Unit)? = null,
     /** The one question about keeping the viewer's place on all their devices, asked once at the end of Home. */
     keepPlace: KeepPlaceCardState? = null,
     /** False when Settings turned the carousel off: Home opens on its rows, Recently added among them. */
@@ -204,9 +196,6 @@ internal fun HomePane(
     feedOf: (HomeRow) -> com.tmplayer.ui.browse.RowFeed? = { null },
 ) {
     val s = LocalStrings.current
-    // The Movies / TV Shows switch, kept across a turn of the phone: All is Home as it was.
-    var sectionOrdinal by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(HomeSection.All.ordinal) }
-    val section = HomeSection.entries[sectionOrdinal]
     // TC's category: one starred chat, or -1 for all of them, kept across a turn as well.
     var pickedChat by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableLongStateOf(-1L) }
     val touch = isTouch()
@@ -282,7 +271,7 @@ internal fun HomePane(
             OfflineHomeRows.hero(rows)?.let { listOf(com.tmplayer.data.FeaturedPick(com.tmplayer.data.ShelfEntry.File(it.toMediaItem()))) }.orEmpty()
         }
     }
-    val featured = (offlineHero ?: onlineFeatured)?.filter { section.matches(it.entry) }
+    val featured = offlineHero ?: onlineFeatured
     val carousel = carouselOn && (recent != null || offlineHero != null) && featured?.isEmpty() != true
     // With no carousel the rows are the whole first screen; with one, its first picture tells
     // HomeFirstPaint (through the carousel), so the loader lifts over a finished Home.
@@ -297,23 +286,19 @@ internal fun HomePane(
     // unless Settings turned the row off and kept the carousel it feeds. Its "no chosen chats"
     // line shows either way, so the carousel's empty place is explained.
     val listed = remember(rows) { rows.filter { it !is HomeRow.Recent || it.asRow || it.noneChosen } }
-    // The picked section keeps only its cards; a row with nothing left is gone.
-    val sectioned = remember(listed, section) { listed.mapNotNull { it.filteredFor(section) } }
-    // TC's category chips: the starred chats that have videos, in row order.
-    val categories = remember(rows) { categoriesOf(rows) }
-    // A picked chat that stopped being starred, or lost its videos, unpicks itself rather than
-    // leaving Home empty with no way back but the All chip.
-    LaunchedEffect(categories) {
-        if (pickedChat != -1L && categories.none { it.first == pickedChat }) pickedChat = -1L
+    // The picked chat keeps only its cards; a row with nothing left is gone.
+    val chatted = remember(listed, pickedChat) {
+        if (pickedChat == -1L) listed else listed.mapNotNull { it.forChat(pickedChat) }
     }
-    // The picked chat keeps only its cards, as the section does; the two filters combine.
-    val chatted = remember(sectioned, pickedChat) {
-        if (pickedChat == -1L) sectioned else sectioned.mapNotNull { it.forChat(pickedChat) }
-    }
-    // TC's Movies and Series shelves: the section's cards gathered across Home's rows, each card
-    // once, shown above the rows when nothing is picked (a pick already narrows the rows).
-    val moviesShelf = remember(sectioned) { HomeSection.Movies.collect(sectioned) }
-    val seriesShelf = remember(sectioned) { HomeSection.Series.collect(sectioned) }
+    // TC's Movies and Series shelves: the Movies and Series cards gathered across Home's
+    // rows, each card once, shown when no chat is picked (a pick already narrows the rows).
+    val moviesShelf = remember(listed) { HomeSection.Movies.collect(listed) }
+    val seriesShelf = remember(listed) { HomeSection.Series.collect(listed) }
+    // Home's fixed order: Continue watching, then the Movies and Series shelves, then
+    // Recently added, then the rest (Watch later, lists, chats, new episodes).
+    val continueRows = chatted.filterIsInstance<HomeRow.Continue>()
+    val recentRows = chatted.filterIsInstance<HomeRow.Recent>()
+    val restRows = chatted.filter { it !is HomeRow.Continue && it !is HomeRow.Recent }
     val first = remember { FocusRequester() }
     // The TV banner's Details button and which of its buttons the remote was last on, held here
     // so the place survives the banner scrolling out of the list and coming back.
@@ -579,7 +564,7 @@ internal fun HomePane(
                             if (focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down)) return@onPreviewKeyEvent true
                             if (!listState.canScrollForward) return@onPreviewKeyEvent false
                             // From the last row there is nothing to move into: the list shows what
-                            // is left under it (the favourites hint) but keeps the row whole, so the
+                            // is left under it but keeps the row whole, so the
                             // next Left or Right does not have to bring it back.
                             val lastKey = chatted.lastOrNull()?.key
                             if (lastKey != null && focusedSpot[0] == lastKey) {
@@ -669,15 +654,6 @@ internal fun HomePane(
                         PhoneHomeBrand(Modifier.padding(start = start, top = BRAND_TOP, bottom = 4.dp), onArt = false)
                     }
                 }
-                item(key = SECTION_KEY, contentType = SECTION_KEY) {
-                    HomeSectionControl(
-                        section = section,
-                        onSection = { sectionOrdinal = it.ordinal },
-                        touch = touch,
-                        start = start,
-                        end = end,
-                    )
-                }
                 if (categories.isNotEmpty()) {
                     item(key = CATEGORY_KEY, contentType = CATEGORY_KEY) {
                         HomeCategoryRow(
@@ -690,31 +666,15 @@ internal fun HomePane(
                         )
                     }
                 }
-                // TC's Movies and Series shelves, above the rows, when neither filter is picked.
-                if (pickedChat == -1L && section == HomeSection.All) {
-                    if (moviesShelf.isNotEmpty()) {
-                        item(key = SHELF_MOVIES_KEY, contentType = SHELF_MOVIES_KEY) {
-                            Column {
-                                RowHeading(s.homeSectionMovies, start = start, end = end, seeAll = null)
-                                ShelfRows(moviesShelf, watch, touch, false, first, chatTitle, onPlay, onHoldMedia, start, end, Modifier, null) { opened.open(it) }
-                            }
-                        }
-                    }
-                    if (seriesShelf.isNotEmpty()) {
-                        item(key = SHELF_SERIES_KEY, contentType = SHELF_SERIES_KEY) {
-                            Column {
-                                RowHeading(s.homeSectionSeries, start = start, end = end, seeAll = null)
-                                ShelfRows(seriesShelf, watch, touch, false, first, chatTitle, onPlay, onHoldMedia, start, end, Modifier, null) { opened.open(it) }
-                            }
-                        }
-                    }
-                }
-                if ((section != HomeSection.All || pickedChat != -1L) && chatted.isEmpty()) {
+                if (pickedChat != -1L && chatted.isEmpty()) {
                     item(key = SECTION_EMPTY_KEY, contentType = SECTION_EMPTY_KEY) {
                         SectionEmpty(start = start, end = end)
                     }
                 }
-                items(chatted, key = { it.key }, contentType = { it::class }) { row ->
+                // One row's drawing, shared by the three lists below: Continue watching,
+                // Recently added, and the rest, in that order, with the Movies and Series
+                // shelves between Continue watching and Recently added.
+                val rowEntry: @Composable (HomeRow) -> Unit = { row ->
                     val loaded = row.isLoaded
                     // Asked for whenever the row comes on screen: the model fetches it the first
                     // time, and again only when a refresh passed it by (HomeViewModel.request).
@@ -874,27 +834,29 @@ internal fun HomePane(
                         }
                     }
                 }
-                // Where the starred chats' rows would be, a card saying how to get them; otherwise a
-                // Home of Continue watching alone gives no clue that it could hold more. Never
-                // focusable: the remote has nothing to do here, and the way to star a chat is in
-                // the chat list, which the hint names.
-                if (noFavourites) {
-                    item(key = "favourites-hint", contentType = "favourites-hint") {
-                        if (touch && onChooseFavourites != null) {
-                            // A phone's card has a button: "press and hold" in a card was an
-                            // instruction to find a gesture (Raju 4.4).
-                            FavouritesHintCard(
-                                s.homeFavouritesStar,
-                                start = start,
-                                end = end,
-                                buttonLabel = s.homeFavouritesChoose,
-                                onChoose = onChooseFavourites,
-                            )
-                        } else {
-                            FavouritesHintCard(s.homeFavouritesHint(if (touch) "phone" else "tv"), start = start, end = end)
+                items(continueRows, key = { it.key }, contentType = { it::class }) { row -> rowEntry(row) }
+                // TC's Movies and Series shelves, between Continue watching and Recently added,
+                // when no chat is picked.
+                if (pickedChat == -1L) {
+                    if (moviesShelf.isNotEmpty()) {
+                        item(key = SHELF_MOVIES_KEY, contentType = SHELF_MOVIES_KEY) {
+                            Column {
+                                RowHeading(s.homeSectionMovies, start = start, end = end, seeAll = null)
+                                ShelfRows(moviesShelf, watch, touch, false, first, chatTitle, onPlay, onHoldMedia, start, end, Modifier, null) { opened.open(it) }
+                            }
+                        }
+                    }
+                    if (seriesShelf.isNotEmpty()) {
+                        item(key = SHELF_SERIES_KEY, contentType = SHELF_SERIES_KEY) {
+                            Column {
+                                RowHeading(s.homeSectionSeries, start = start, end = end, seeAll = null)
+                                ShelfRows(seriesShelf, watch, touch, false, first, chatTitle, onPlay, onHoldMedia, start, end, Modifier, null) { opened.open(it) }
+                            }
                         }
                     }
                 }
+                items(recentRows, key = { it.key }, contentType = { it::class }) { row -> rowEntry(row) }
+                items(restRows, key = { it.key }, contentType = { it::class }) { row -> rowEntry(row) }
                 // Asked once, last: "Keep my place on all my devices?" (FQ12). Counted as shown when
                 // its item comes into the list, so it is one showing and never again.
                 if (keepPlace?.visible == true) {
@@ -1530,13 +1492,10 @@ private val STRIP_GAP = 12.dp
 /** The lazy key of the phone's featured carousel at the top of Home. */
 private const val FEATURED_KEY = "featured"
 
-/** The lazy key of Home's All / Movies / TV Shows switch. */
-private const val SECTION_KEY = "section"
-
-/** The lazy key of the empty line a section shows when it keeps no cards. */
+/** The lazy key of the empty line shown when a picked chat keeps no cards. */
 private const val SECTION_EMPTY_KEY = "section-empty"
 
-/** The lazy key of TC's category chips, under the section switch. */
+/** The lazy key of TC's category chips, under the carousel. */
 private const val CATEGORY_KEY = "categories"
 
 /** The lazy key of TC's Movies shelf, films gathered across Home's rows. */

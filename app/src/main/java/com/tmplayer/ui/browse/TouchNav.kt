@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -35,7 +34,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -251,21 +249,21 @@ internal fun TouchNavHost(
 
     val density = LocalDensity.current
     val navigationBar = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
-    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
     // The tabs are out when the page asks for them: a page with no spec (a chat, About) has
-    // none, and a page hiding them (a selection under way) keeps its room at the top.
+    // none, and a page hiding them (a selection under way) keeps its room at the foot.
     val tabsShown = spec != null && !spec.hidden
-    // What the tabs keep, measured from the top of the window: the status bar and one row of tabs.
-    val tabsRoom = if (tabsShown) statusTop + TAB_BAR_HEIGHT else 0.dp
-    // What the foot keeps, measured from the bottom of the window: the navigation bar, and the
-    // pill of the page's own buttons when it has one.
-    val room = if (spec == null) 0.dp else navigationBar + touchShellClearance(withActions = spec.actions != null)
+    // What the tabs keep, measured from the foot of the window: one row of tabs above the
+    // navigation bar.
+    val tabsFoot = if (tabsShown) TAB_BAR_HEIGHT else 0.dp
+    // What the foot keeps, measured from the bottom of the window: the navigation bar, the
+    // tabs, and the pill of the page's own buttons when it has one.
+    val room = if (spec == null) 0.dp else navigationBar + tabsFoot + touchShellClearance(withActions = spec.actions != null)
     // The banner's own height, measured, so the pages end above it and nothing it covers is lost.
     var bannerHeight by remember { mutableStateOf(0.dp) }
     val bannerRoom = if (bannerShown) bannerHeight + BAR_GAP else 0.dp
-    // Its foot: at the window's foot, above the navigation bar.
-    val bannerFoot = navigationBar + BAR_MARGIN
+    // Its foot: at the window's foot, above the tabs when they show, else above the navigation bar.
+    val bannerFoot = navigationBar + tabsFoot + BAR_MARGIN
 
     // A press on the tab of the page already on screen takes that page back to its top, as a
     // tab bar does everywhere else; a press on any other tab goes there.
@@ -283,33 +281,30 @@ internal fun TouchNavHost(
             ) {
                 Box(
                     Modifier
-                        .fillMaxSize()
-                        // The tabs' room counts as the page's top inset from here on, so a page
-                        // that pads by the safe drawing area does not count the status bar twice.
-                        .padding(top = tabsRoom),
+                        .fillMaxSize(),
                 ) { content() }
             }
 
-            // The tabs, over the status bar's room at the top: Home, Search, Downloads and
+            // The tabs, at the foot above the navigation bar: Home, Search, Downloads and
             // Profile, with the highlight sliding from tab to tab.
             AnimatedVisibility(
                 visible = tabsShown,
-                modifier = Modifier.align(Alignment.TopCenter),
+                modifier = Modifier.align(Alignment.BottomCenter),
                 enter = if (reduced) fadeIn(Motion.standard(0)) else fadeIn(Motion.standard(Motion.Fast)),
                 exit = if (reduced) fadeOut(Motion.standard(0)) else fadeOut(Motion.standard(Motion.Fast)),
             ) {
-                TopTabs(
+                BottomTabs(
                     current = spec?.current,
                     downloading = nav.downloadCount,
                     onHome = retap(TouchDestination.Home, nav.onHome),
                     onSearch = nav.onSearch,
                     onDownloads = retap(TouchDestination.Downloads, nav.onDownloads),
                     onProfile = retap(TouchDestination.Profile, nav.onSettings),
-                    modifier = Modifier.statusBarsPadding(),
+                    modifier = Modifier.padding(bottom = navigationBar),
                 )
             }
 
-            // The page's own buttons, in a small pill at the bottom end, alone at the foot.
+            // The page's own buttons, in a small pill at the bottom end, above the tab bar.
             val actions = spec?.actions
             AnimatedVisibility(
                 visible = tabsShown && actions != null,
@@ -322,12 +317,12 @@ internal fun TouchNavHost(
                         actions,
                         Modifier
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom))
-                            .padding(end = 16.dp, bottom = BAR_MARGIN),
+                            .padding(end = 16.dp, bottom = BAR_MARGIN + TAB_BAR_HEIGHT),
                     )
                 }
             }
 
-            // The connection banner: a card at the window's foot, above the navigation bar, so a
+            // The connection banner: a card at the window's foot, above the tab bar, so a
             // tap meant for a page never lands on it.
             AnimatedVisibility(
                 visible = bannerShown,
@@ -476,10 +471,6 @@ internal fun TouchBrowseShell(
         // Each page draws its own title ([PhonePageFrame]), so a title swiped in moves with its page.
         content()
 
-        // Home has no title bar to hold the gear: it floats over the carousel's top end, as the
-        // detail page's Cast does over its picture.
-        if (selected.isHome && !searchOpen) YouGearButton(Modifier.align(Alignment.TopEnd))
-
         val shared = LocalTouchShared.current
         AnimatedVisibility(
             visible = searchOpen,
@@ -534,14 +525,14 @@ internal fun rememberTouchExploration(): Boolean {
 }
 
 /**
- * The top tabs: Home, Search, Downloads and Profile in one glass row under the status bar,
- * each its icon with its name under it, as a tab bar has. The current tab sits on a rounded
+ * The bottom tabs: Home, Search, Downloads and Profile in one glass row above the navigation
+ * bar, each its icon with its name under it, as a tab bar has. The current tab sits on a rounded
  * pill in the accent, which slides from tab to tab. On a page behind the gear (Favourites,
  * History, Watch later) no tab is lit. Downloads wears the number running ([downloading]).
  * Every press and the highlight are pills, round like the row they sit in.
  */
 @Composable
-private fun TopTabs(
+private fun BottomTabs(
     current: TouchDestination?,
     downloading: Int,
     onHome: () -> Unit,
@@ -605,9 +596,9 @@ private fun TopTabs(
                     .background(Tone.accent.copy(alpha = 0.16f)),
             )
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                TopTabButton(TmIcons.Home, s.browseTabHome, index == 0, onHome, Modifier.weight(1f))
-                TopTabButton(TmIcons.Search, s.commonSearch, index == 1, onSearch, Modifier.weight(1f))
-                TopTabButton(
+                BottomTabButton(TmIcons.Home, s.browseTabHome, index == 0, onHome, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Search, s.commonSearch, index == 1, onSearch, Modifier.weight(1f))
+                BottomTabButton(
                     TmIcons.Download,
                     s.navDownloads,
                     index == 2,
@@ -615,14 +606,14 @@ private fun TopTabs(
                     Modifier.weight(1f),
                     badge = downloading,
                 )
-                TopTabButton(TmIcons.Person, s.navProfileTab, index == 3, onProfile, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Person, s.navProfileTab, index == 3, onProfile, Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun TopTabButton(
+private fun BottomTabButton(
     icon: ImageVector,
     label: String,
     chosen: Boolean,
@@ -647,7 +638,7 @@ private fun TopTabButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        // The highlight behind is the tabs' (see TopTabs); the icon takes its colour as it lands
+        // The highlight behind is the tabs' (see BottomTabs); the icon takes its colour as it lands
         // and fills in with a drop (SelectableIcon).
         val tint by androidx.compose.animation.animateColorAsState(if (chosen) Tone.accent else Tone.text, label = "tabIcon")
         Box(contentAlignment = Alignment.Center) {
@@ -673,9 +664,9 @@ private fun TopTabButton(
     }
 }
 /**
- * The gear at the top end of Home and of the Downloads page: it opens the card of the viewer's own
- * lists (Favourites, History, Watch later) and Settings, which used to hide behind the picture on
- * the tabs. Nothing outside a [TouchNavHost] (no card to open). It wears a dot when an update waits.
+ * The gear on the Downloads page: it opens the card of the viewer's own
+ * lists (Favourites, History, Watch later) and Settings. Home no longer shows it: settings
+ * live in the Profile tab. Nothing outside a [TouchNavHost] (no card to open). It wears a dot when an update waits.
  */
 @Composable
 internal fun YouGearButton(modifier: Modifier = Modifier) {

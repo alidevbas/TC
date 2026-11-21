@@ -715,18 +715,6 @@ internal fun BrowseScreen(
                                     query = ""
                                 },
                                 onOpenChat = { id -> data.chats.firstOrNull { it.id == id }?.let(onOpenChat) },
-                                // Starred chats get a row each under Recently added (2026-10-23), so
-                                // with none the hint says how to add them; only once the rows are
-                                // built, since it flashed up while they were still coming in.
-                                noFavourites = favorites.isEmpty() && homeRowsReady && homeLayout.starredRows,
-                                onChooseFavourites = if (touch) {
-                                    {
-                                        starMode = true
-                                        goToChats()
-                                    }
-                                } else {
-                                    null
-                                },
                                 keepPlace = keepPlaceCard,
                                 onOpenSection = { onPickTab(it); query = "" },
                                 onOpenWatchLater = openLater,

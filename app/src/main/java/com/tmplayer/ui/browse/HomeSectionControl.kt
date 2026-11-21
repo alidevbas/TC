@@ -27,54 +27,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.tmplayer.data.HomeSection
 import com.tmplayer.ui.i18n.LocalStrings
 import com.tmplayer.ui.theme.Glass
 import com.tmplayer.ui.theme.Tone
 import com.tmplayer.ui.theme.focusRing
 import com.tmplayer.ui.theme.glassSurface
-
-/**
- * Home's All / Movies / TV Shows switch: one glass pill with three options, under the carousel.
- * The chosen option carries an accent tint; the others are plain text on the glass. A television
- * reaches it with the remote like any row: each option is focusable and takes the focus ring.
- */
-@Composable
-internal fun HomeSectionControl(
-    section: HomeSection,
-    onSection: (HomeSection) -> Unit,
-    touch: Boolean,
-    start: Dp,
-    end: Dp,
-) {
-    val s = LocalStrings.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = start, end = end, top = 4.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.Start,
-    ) {
-        Box(
-            Modifier
-                .glassSurface(Glass.fillSoft, CircleShape)
-                .padding(4.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                HomeSection.entries.forEach { option ->
-                    SectionOption(
-                        label = when (option) {
-                            HomeSection.All -> s.homeSectionAll
-                            HomeSection.Movies -> s.homeSectionMovies
-                            HomeSection.Series -> s.homeSectionSeries
-                        },
-                        selected = option == section,
-                        onClick = { onSection(option) },
-                    )
-                }
-            }
-        }
-    }
-}
 
 @Composable
 internal fun SectionOption(
@@ -125,8 +82,8 @@ internal fun SectionEmpty(start: Dp, end: Dp) {
 
 /**
  * TC's category chips: All, then each starred chat that has videos. The chosen chip carries the
- * accent tint, as the section control's options do. A television reaches the chips with the
- * remote like any row: each chip is focusable and takes the focus ring.
+ * accent tint. A television reaches the chips with the remote like any row: each chip is
+ * focusable and takes the focus ring.
  */
 @Composable
 internal fun HomeCategoryRow(

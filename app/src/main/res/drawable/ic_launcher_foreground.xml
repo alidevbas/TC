@@ -23,7 +23,7 @@
         android:fillColor="#EDEDF2"
         android:pathData="M48,40.5 L65,49 L48,57.5 Z" />
     <path
-        android:fillColor="#2AABEE"
+        android:fillColor="#FFFFFF"
         android:pathData="M36.5,70 H55.5 A2.5,2.5 0 0 1 55.5,75 H36.5 A2.5,2.5 0 0 1 36.5,70 Z" />
     <path
         android:fillColor="#3A3A46"

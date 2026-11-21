@@ -11,14 +11,14 @@ import com.tmplayer.player.LowStorageWindow
  * delete it, and nothing here ever takes one away.
  *
  * A video that landed only because somebody pressed Play is the cache. The cached videos
- * together hold at most [VIDEO_CAP_BYTES] (150 MB) on every device, phone and television alike,
+ * together hold at most [VIDEO_CAP_BYTES] (225 MB) on every device, phone and television alike,
  * because a copy of last night's video that nobody asked to keep is a gigabyte of somebody's
  * device spent on nothing. [WatchCacheRules] enforces the cap with [CacheRule.UnderCap], oldest
  * played first, and a download the viewer asked for is never counted against it. It is not a
  * number the viewer can raise: every value above the cap is a way to fill your own disk by
- * accident. Pictures, previews, documents and animations hold at most [NON_VIDEO_CAP_BYTES] (20 MB), the online
- * posters and backdrops at most [POSTER_CAP_BYTES] (20 MB), and the online subtitles at most
- * [SUBTITLE_CAP_BYTES] (10 MB), so the four together never pass [CACHE_CAP_BYTES] (200 MB).
+ * accident. Pictures, previews, documents and animations hold at most [NON_VIDEO_CAP_BYTES] (30 MB), the online
+ * posters and backdrops at most [POSTER_CAP_BYTES] (30 MB), and the online subtitles at most
+ * [SUBTITLE_CAP_BYTES] (15 MB), so the four together never pass [CACHE_CAP_BYTES] (300 MB).
  *
  * Two things can force a deletion: the cache holding a different video, and the disk being full.
  * Both are answered before a single byte is fetched, so the viewer is told the video will not fit
@@ -36,31 +36,31 @@ object CacheShelf {
     /**
      * What the app is allowed to keep on disk altogether: [CACHE_CAP_BYTES], on every device.
      *
-     * A flat 200 MB, not a share of the volume. The share used to let a phone with room to spare
+     * A flat 300 MB, not a share of the volume. The share used to let a phone with room to spare
      * keep up to 4 GB of thumbnails and previews, which is the space this custom build is trying
-     * to save. The 200 MB is one budget shared by the four trims, not one each: cached videos
+     * to save. The 300 MB is one budget shared by the four trims, not one each: cached videos
      * hold at most [VIDEO_CAP_BYTES] ([WatchCacheRules] with [CacheRule.UnderCap]), pictures
      * and previews at most [NON_VIDEO_CAP_BYTES] ([Td.trimStorage]), the online posters and
      * backdrops at most [POSTER_CAP_BYTES] ([MetadataCache]), and the online subtitles at most
-     * [SUBTITLE_CAP_BYTES] ([SubtitleCache]), so the four together never pass 200 MB. The size
-     * of the disk does not change the answer: a small stick and a large phone both stop at 200 MB.
+     * [SUBTITLE_CAP_BYTES] ([SubtitleCache]), so the four together never pass 300 MB. The size
+     * of the disk does not change the answer: a small stick and a large phone both stop at 300 MB.
      */
     fun ceiling(totalBytes: Long): Long = CACHE_CAP_BYTES
 
     /** The whole cache budget: cached videos, pictures, posters and subtitles together stop here. */
-    const val CACHE_CAP_BYTES = 200L * 1024 * 1024
+    const val CACHE_CAP_BYTES = 300L * 1024 * 1024
 
-    /** What cached videos hold at most: 150 MB, the larger share of the 200 MB budget. */
-    const val VIDEO_CAP_BYTES = 150L * 1024 * 1024
+    /** What cached videos hold at most: 225 MB, the larger share of the 300 MB budget. */
+    const val VIDEO_CAP_BYTES = 225L * 1024 * 1024
 
-    /** What pictures, previews, documents and animations hold at most: 20 MB of the 200 MB budget. */
-    const val NON_VIDEO_CAP_BYTES = 20L * 1024 * 1024
+    /** What pictures, previews, documents and animations hold at most: 30 MB of the 300 MB budget. */
+    const val NON_VIDEO_CAP_BYTES = 30L * 1024 * 1024
 
-    /** What the online posters and backdrops hold at most: 20 MB of the 200 MB budget. */
-    const val POSTER_CAP_BYTES = 20L * 1024 * 1024
+    /** What the online posters and backdrops hold at most: 30 MB of the 300 MB budget. */
+    const val POSTER_CAP_BYTES = 30L * 1024 * 1024
 
-    /** What the online subtitles hold at most: 10 MB of the 200 MB budget. */
-    const val SUBTITLE_CAP_BYTES = 10L * 1024 * 1024
+    /** What the online subtitles hold at most: 15 MB of the 300 MB budget. */
+    const val SUBTITLE_CAP_BYTES = 15L * 1024 * 1024
 
     /** The video share of the budget, on every device. */
     fun videoCeiling(totalBytes: Long): Long = VIDEO_CAP_BYTES
@@ -74,10 +74,10 @@ object CacheShelf {
     /** The online subtitles share of the budget, on every device. */
     fun subtitleCeiling(totalBytes: Long): Long = SUBTITLE_CAP_BYTES
 
-    /** What the app keeps at most, on a device with room to spare: the same 200 MB cap. */
+    /** What the app keeps at most, on a device with room to spare: the same 300 MB cap. */
     const val MAX_CEILING_BYTES = CACHE_CAP_BYTES
 
-    /** Never less than this: the same 200 MB cap, so the floor cannot raise it again. */
+    /** Never less than this: the same 300 MB cap, so the floor cannot raise it again. */
     const val MIN_CEILING_BYTES = CACHE_CAP_BYTES
 
     /** One video already on this device: what it is, what it takes, and when it was last played. */
