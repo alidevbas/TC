@@ -103,6 +103,8 @@ import com.tmplayer.ui.browse.onChatsPage
 import com.tmplayer.ui.browse.TouchNav
 import com.tmplayer.ui.browse.TouchNavHost
 import com.tmplayer.ui.browse.TouchPage
+import com.tmplayer.ui.browse.TouchDestination
+import com.tmplayer.ui.browse.TouchPageSpec
 import com.tmplayer.ui.browse.TouchRoutes
 import com.tmplayer.ui.browse.LocalTouchPageKey
 import androidx.compose.animation.AnimatedContent
@@ -254,9 +256,9 @@ private const val SCREEN_DOWNLOADS = "downloads"
 private const val SCREEN_ABOUT = "about"
 private const val SCREEN_ADD_CHATS = "add_chats"
 
-/** The phone's screens as the bar and its transitions see them. */
+/** The phone's screens as the tabs and its transitions see them. */
 private object TouchScreens {
-    /** A screen's key: what its saved state and its say over the bar are kept under. */
+    /** A screen's key: what its saved state and its say over the tabs are kept under. */
     fun key(screen: Screen): String = when (screen) {
         is Screen.Chats -> SCREEN_CHATS
         is Screen.Media -> SCREEN_MEDIA
@@ -267,9 +269,9 @@ private object TouchScreens {
     }
 
     /**
-     * Where a screen stands along the bar, left to right, for which way the next one slides in:
+     * Where a screen stands along the tabs, left to right, for which way the next one slides in:
      * Home, Chats, Search, then the picture's pages. Null for a chat, Settings, About and the Add chats picker, which
-     * are not places on the bar: a chat and About change without a slide, and Settings is pushed
+     * are not places on the tabs: a chat and About change without a slide, and Settings is pushed
      * over whatever opened it ([isPushed]).
      */
     fun order(screen: Screen, tab: BrowseSection?): Int? = when (screen) {
@@ -395,7 +397,7 @@ class MainActivity : ComponentActivity() {
                             // Once per safe start, over the shell, after any crash question is answered.
                             if (!holding) SafeModeNotice()
                         }
-                        // Messages at the top, clear of the floating bar and the buttons at the foot.
+                        // Messages at the top, clear of the top tabs and the buttons at the foot.
                         TopMessageHost()
                         // The layout nudge (HX78), over every screen: a box shown the touch layout
                         // meets it on the sign in screen already.
@@ -1190,14 +1192,14 @@ private fun Root() {
         mutableStateOf(if (com.tmplayer.data.SafeMode.active) BrowseSection.encode(BrowseSection.of(BrowseTab.Chats)) else "")
     }
     val pickedTab = remember(pickedTabKey) { BrowseSection.decode(pickedTabKey) }
-    // The Chats page's chip (a folder or one of Telegram's filters) last open, for the bar's Chats.
+    // The Chats page's chip (a folder or one of Telegram's filters) last open, for the Chats page.
     var lastChatsKey by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(pickedTab) { if (pickedTab?.onChatsPage == true) lastChatsKey = pickedTabKey }
     // Home's own background work (a post in one of its chats, a retry, the posters looked up
     // ahead) waits while Home is not on screen (HX8).
     val homeOnScreen = shellInFront && screen is Screen.Chats && (pickedTab == null || pickedTab.isHome)
     androidx.compose.runtime.SideEffect { homeViewModel.shown = homeOnScreen }
-    // The phone's one floating bar, shared by every page it is on.
+    // The phone's one tab bar, shared by every page it is on.
     val touchChrome = remember { TouchChrome() }
 
     // The account's Telegram folders, which become destinations of their own. Collected here
@@ -1983,7 +1985,10 @@ private fun Root() {
             watchedCount = watchedVideos.size,
             downloadCount = activeDownloadCount,
             updateVersion = offeredUpdate,
-            onHome = { browseTo(BrowseSection.of(BrowseTab.Home)) },
+            onHome = {
+                touchChrome.searchCloseAsked = true
+                browseTo(BrowseSection.of(BrowseTab.Home))
+            },
             onChats = {
                 val back = BrowseSection.decode(lastChatsKey)
                 browseTo(back ?: BrowseSection.of(BrowseTab.Chats))
@@ -1992,9 +1997,15 @@ private fun Root() {
                 screen = Screen.Chats
                 touchChrome.searchAsked = true
             },
-            onSettings = openSettings,
+            onSettings = {
+                touchChrome.searchCloseAsked = true
+                openSettings()
+            },
             onFavourites = { browseTo(BrowseSection.of(BrowseTab.Favorites)) },
-            onDownloads = openDownloads,
+            onDownloads = {
+                touchChrome.searchCloseAsked = true
+                openDownloads()
+            },
             onHistory = { tab ->
                 scope.launch { settings.setHistoryTab(tab.name) }
                 browseTo(BrowseSection.of(BrowseTab.History))
@@ -2228,9 +2239,6 @@ private fun Root() {
                 // With no PIN there is nothing to ask, and a PIN set from inside Settings must not
                 // lock the viewer out of the page they set it on.
                 LaunchedEffect(lock?.pinSet) { if (lock?.pinSet == false) settingsUnlocked = true }
-                // No floating bar: Settings is a screen pushed from the picture's popover, with
-                // its own back arrow, as a chat is.
-                TouchPage(null)
                 if (lock == null) return@screens
                 if (lock.pinSet && !settingsUnlocked) {
                     PinPad(
@@ -2242,6 +2250,9 @@ private fun Root() {
                     )
                     return@screens
                 }
+                // Settings is a screen pushed from the picture's popover, with its own back
+                // arrow, as a chat is. The top tabs show over it, with Profile lit.
+                TouchPage(TouchPageSpec(current = TouchDestination.Profile))
                 SettingsScreen(
                     chats = chats,
                     account = accountHeader,

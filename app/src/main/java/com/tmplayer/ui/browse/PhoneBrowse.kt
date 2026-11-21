@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
@@ -20,7 +19,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import com.tmplayer.ui.components.TouchPullRefresh
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -75,8 +73,8 @@ import kotlinx.coroutines.launch
 /**
  * The phone's browser: [TouchBrowseShell] with the page for [tab], changing pages with a short
  * cross-fade and a nudge in the direction of travel, and the search page ([PhoneSearchScreen])
- * that the bar's magnifier opens. Home and Chats are one pager ([HomeChatsPager]): a sideways
- * swipe goes from one to the other, with the bar's highlight following it.
+ * that the Search tab opens. Home and Chats are one pager ([HomeChatsPager]): a sideways
+ * swipe goes from one to the other, with the Home tab lit for both.
  *
  * The search's text, its filters, its order and its scroll position are kept across a rotation
  * and across the process being stopped behind another app: the text and the list by the saved
@@ -214,18 +212,6 @@ internal fun PhoneBrowse(
 
     // The Chats half of the Home and Chats pager: the page itself, or the chip it was left on.
     val chatsSection = if (tab.onChatsPage) tab else chatsPageOf(lastChats, sections)
-    // The pager while it is on screen, for the bar's highlight to follow a swipe.
-    val pagerRef = remember { mutableStateOf<PagerState?>(null) }
-    val barPosition: (() -> Float)? = if (swipePage(tab) != null) {
-        remember(pagerRef, swipePage(tab)) {
-            {
-                val pager = pagerRef.value
-                if (pager == null) (swipePage(tab) ?: 0).toFloat() else pager.currentPage + pager.currentPageOffsetFraction
-            }
-        }
-    } else {
-        null
-    }
 
     val openSearch = {
         // Back with the last query, all of it selected, so typing replaces it and the arrow keeps it.
@@ -233,8 +219,8 @@ internal fun PhoneBrowse(
         searchOpen = true
     }
     TouchBrowseShell(
-        // The bar's own, for when no host above draws one (the screenshot fixture); in the app the
-        // host's bar is the one on screen, with the same destinations.
+        // The tabs' own, for when no host above draws them (the screenshot fixture); in the app the
+        // host's tabs are the ones on screen, with the same destinations.
         nav = TouchNav(
             account = account,
             favoriteCount = favourites.size,
@@ -299,7 +285,7 @@ internal fun PhoneBrowse(
             )
         },
         actions = actions,
-        barPosition = barPosition,
+        onCloseSearch = { searchOpen = false },
     ) {
         val order = remember(sections) { navGroups(sections).flatMap { it.entries }.filterIsInstance<NavEntry.Section>().map { it.section } }
         AnimatedContent(
@@ -333,7 +319,6 @@ internal fun PhoneBrowse(
                     tab = tab,
                     chats = chatsSection,
                     onSettle = { section -> if (section != tab) onPickTab(section) },
-                    onState = { pagerRef.value = it },
                     page = frame,
                 )
             } else {
@@ -396,28 +381,22 @@ internal fun chatsPageOf(lastChats: String, sections: List<BrowseSection>): Brow
  * the chips) takes the swipe first; the page turns only once it can go no further, or when the
  * swipe starts outside it. Both pages stay composed, so each keeps its scroll.
  *
- * The bar's buttons turn the pager too ([tab] changing); a swipe that settles on the other page
- * makes it the browser's tab ([onSettle]). [onState] hands the pager up for the bar's highlight
- * to follow the swipe.
+ * The Home tab turns the pager too ([tab] changing); a swipe that settles on the other page
+ * makes it the browser's tab ([onSettle]).
  */
 @Composable
 private fun HomeChatsPager(
     tab: BrowseSection,
     chats: BrowseSection,
     onSettle: (BrowseSection) -> Unit,
-    onState: (PagerState?) -> Unit,
     page: @Composable (BrowseSection) -> Unit,
 ) {
     val reduced = rememberReducedMotion() || Motion.reduced
     val pager = rememberPagerState(initialPage = swipePage(tab) ?: HOME_PAGE) { SWIPE_PAGE_COUNT }
-    DisposableEffect(pager) {
-        onState(pager)
-        onDispose { onState(null) }
-    }
     val target = swipePage(tab)
     LaunchedEffect(target) {
         if (target == null || target == pager.currentPage && pager.currentPageOffsetFraction == 0f) return@LaunchedEffect
-        // On the bar's own curve and time rather than the pager's default spring, which is soft
+        // On the tabs' own curve and time rather than the pager's default spring, which is soft
         // enough at the start that a press seemed to wait before the page moved, and took about
         // twice as long to settle.
         if (reduced) pager.scrollToPage(target) else pager.animateScrollToPage(target, animationSpec = Motion.standard(Motion.Normal))
@@ -563,7 +542,7 @@ internal fun PhonePageFrame(
 
 /**
  * How far a page without a title (Home on a phone, whose featured carousel is its top) runs up
- * under the status bar: the bar's height there, zero on every other page.
+ * under the status bar: the status bar's height there, zero on every other page.
  */
 internal val LocalUnderStatusBar = androidx.compose.runtime.compositionLocalOf { 0.dp }
 

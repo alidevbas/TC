@@ -2321,17 +2321,14 @@ private fun PhoneDownloads(
 
     val compact = rememberCompactChrome()
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // The list's end clears whatever floats over it: the selection's bar, the app's bar, or the
+    // The list's end clears whatever floats over it: the selection's bar, the tabs, or the
     // sticky bar standing in for it.
-    // The app's bar and the pill of this page's buttons are counted here too, not only read from
+    // The pill of this page's buttons is counted here too, not only read from
     // LocalBottomChrome, so the last card's Delete and an active card's Pause and Cancel come out
     // from under them at the list's end even on a frame where the host has not yet heard this
-    // page's buttons (portrait: the bar with the pill over it; a rail: the pill alone).
+    // page's buttons (the pill alone at the foot now).
     val shell = if (hosted) {
-        navigationBar + com.tmplayer.ui.browse.touchShellClearance(
-            withActions = actions != null,
-            rail = com.tmplayer.ui.browse.LocalTouchRail.current,
-        )
+        navigationBar + com.tmplayer.ui.browse.touchShellClearance(withActions = actions != null)
     } else {
         0.dp
     }

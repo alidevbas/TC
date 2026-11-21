@@ -553,10 +553,10 @@ internal fun BrowseScreen(
     // a television, a drawer behind a hamburger on a phone. Everything below the chrome is the
     // same composition either way, told only how much room it has and how far in it may start.
     val touch = !FormFactor.isTv(LocalContext.current)
-    // The phone's lists end clear of the floating bar (TouchNav), which their container already
-    // lifts above the navigation bar.
+    // The phone's lists end clear of the pill of the page's own buttons at the foot (TouchNav),
+    // which their container already lifts above the navigation bar.
     val insets = if (touch) {
-        TouchInsets.clearing(touchShellClearance(withActions = true, rail = LocalTouchRail.current) + com.tmplayer.ui.components.LocalBannerRoom.current)
+        TouchInsets.clearing(touchShellClearance(withActions = true) + com.tmplayer.ui.components.LocalBannerRoom.current)
     } else {
         TvInsets
     }
@@ -1483,7 +1483,7 @@ internal fun BrowseScreen(
 }
 
 /**
- * One button in the pill of a page's own buttons over the floating bar: [FloatingBarIcon], in
+ * One button in the pill of a page's own buttons at the foot: [FloatingBarIcon], in
  * the pill's ink (an [IconButton] here took the theme's content colour, black on the dark pill),
  * sinking under the finger.
  */
