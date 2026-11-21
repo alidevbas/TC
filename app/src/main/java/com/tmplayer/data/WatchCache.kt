@@ -35,7 +35,7 @@ object WatchCache {
                 settings = SettingsStore(app),
                 filesRoot = { AndroidPaths.cacheDir(app) },
                 playing = ::playingNow,
-                rule = { CacheRule.UnderCap(CacheShelf.VIDEO_CAP_BYTES) },
+                rule = { CacheRule.UnderCap(CacheShelf.videoCeiling(0L, FormFactor.isTv(app))) },
                 sparePlaying = false,
             )
         }.also { rules = it }

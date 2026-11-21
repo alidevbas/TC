@@ -1759,7 +1759,7 @@ object Td {
      * starts going, measured against the disk it is actually installed on. See
      * [CacheShelf.nonVideoCeiling].
      */
-    fun cacheCeilingBytes(): Long = currentPaths?.let { CacheShelf.nonVideoCeiling(it.disk().totalBytes) }
+    fun cacheCeilingBytes(): Long = currentPaths?.let { CacheShelf.nonVideoCeiling(it.disk().totalBytes, it.television) }
         ?: CacheShelf.NON_VIDEO_CAP_BYTES
 
     /** A month. Anything untouched for longer is not a cache, it is a leak. */

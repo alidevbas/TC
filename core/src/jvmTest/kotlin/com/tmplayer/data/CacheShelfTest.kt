@@ -354,6 +354,26 @@ class CacheCeilingTest {
     }
 
     @Test
+    fun `a television stops at the 200 MB budget`() {
+        assertEquals(CacheShelf.TV_CACHE_CAP_BYTES, CacheShelf.ceiling(8 * GB, true))
+        assertEquals(CacheShelf.TV_CACHE_CAP_BYTES, CacheShelf.ceiling(128 * GB, true))
+        assertEquals(CacheShelf.TV_CACHE_CAP_BYTES, CacheShelf.ceiling(0, true))
+    }
+
+    @Test
+    fun `the television shares are the 200 MB split`() {
+        assertEquals(150 * MB, CacheShelf.videoCeiling(8 * GB, true))
+        assertEquals(20 * MB, CacheShelf.nonVideoCeiling(8 * GB, true))
+        assertEquals(20 * MB, CacheShelf.posterCeiling(8 * GB, true))
+        assertEquals(10 * MB, CacheShelf.subtitleCeiling(8 * GB, true))
+        assertEquals(
+            CacheShelf.TV_CACHE_CAP_BYTES,
+            CacheShelf.TV_VIDEO_CAP_BYTES + CacheShelf.TV_NON_VIDEO_CAP_BYTES +
+                CacheShelf.TV_POSTER_CAP_BYTES + CacheShelf.TV_SUBTITLE_CAP_BYTES,
+        )
+    }
+
+    @Test
     fun `the four shares together are the 500 MB budget, not one each`() {
         assertEquals(
             CacheShelf.CACHE_CAP_BYTES,

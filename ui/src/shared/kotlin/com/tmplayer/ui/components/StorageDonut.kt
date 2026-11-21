@@ -108,6 +108,7 @@ fun storagePartColor(part: Part): Color {
         Part.Recent -> cs.tertiary
         Part.Unmatched -> lerp(cs.tertiary, ground, 0.38f)
         Part.Pictures -> if (dark) cs.secondary else lerp(cs.secondary, ground, 0.3f)
+        Part.Database -> lerp(cs.secondary, ground, 0.55f)
         Part.OtherApps -> if (dark) lerp(cs.outline, ground, 0.55f) else cs.outlineVariant
         Part.Free -> cs.surfaceContainerHighest
     }
@@ -123,6 +124,7 @@ fun storagePartName(part: Part): String {
         Part.Recent -> s.downloadsPartRecent
         Part.Unmatched -> s.downloadsPartUnmatched
         Part.Pictures -> s.downloadsPartPictures
+        Part.Database -> s.downloadsPartDatabase
         Part.OtherApps -> s.downloadsPartOtherApps
         Part.Free -> s.downloadsPartFree
     }

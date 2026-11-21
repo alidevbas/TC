@@ -51,6 +51,9 @@ class AndroidPaths(context: Context) : Paths {
     override fun disk(): DiskInfo = DiskSpace.read(app, filesDir)
     override fun downloadsDisk(): DiskInfo = DiskSpace.read(app, downloadsDir)
 
+    /** A television stick takes the television budget, not the phone's. */
+    override val television: Boolean get() = FormFactor.isTv(app)
+
     companion object {
         const val DOWNLOADS = "downloads"
 

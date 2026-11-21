@@ -214,7 +214,7 @@ class BackgroundChecks : JobService() {
         /** Low storage, if it has just run low and its switch is on. */
         suspend fun checkStorage(context: Context) {
             if (!AppNotices.allowed(context, Notice.LowStorage)) return
-            val words = StorageAlerts.check(SettingsStore(context), DiskSpace.read(context), System.currentTimeMillis()) ?: return
+            val words = StorageAlerts.check(SettingsStore(context), DiskSpace.read(context), System.currentTimeMillis(), FormFactor.isTv(context)) ?: return
             AppNotices.postLowStorage(context, words.first, words.second)
         }
 

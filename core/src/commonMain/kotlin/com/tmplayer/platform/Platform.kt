@@ -35,6 +35,13 @@ interface Paths {
      * parent while it has not been created, or [DiskInfo.EMPTY] if unreadable.
      */
     fun downloadsDisk(): DiskInfo = DiskInfo.of(downloadsDir)
+
+    /**
+     * Whether this device is a television: a stick with a small disk and little memory, whose
+     * cache budget is the television's 200 MB rather than the phone's 500 MB ([CacheShelf]).
+     * False unless a platform says otherwise.
+     */
+    val television: Boolean get() = false
 }
 
 /** What TDLib tells Telegram about the device, shown in the viewer's list of active sessions. */

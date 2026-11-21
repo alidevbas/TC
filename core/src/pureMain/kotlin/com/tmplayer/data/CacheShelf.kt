@@ -11,14 +11,18 @@ import com.tmplayer.player.LowStorageWindow
  * delete it, and nothing here ever takes one away.
  *
  * A video that landed only because somebody pressed Play is the cache. The cached videos
- * together hold at most [VIDEO_CAP_BYTES] (375 MB) on every device, phone and television alike,
- * because a copy of last night's video that nobody asked to keep is a gigabyte of somebody's
- * device spent on nothing. [WatchCacheRules] enforces the cap with [CacheRule.UnderCap], oldest
- * played first, and a download the viewer asked for is never counted against it. It is not a
- * number the viewer can raise: every value above the cap is a way to fill your own disk by
- * accident. Pictures, previews, documents and animations hold at most [NON_VIDEO_CAP_BYTES] (50 MB), the online
- * posters and backdrops at most [POSTER_CAP_BYTES] (50 MB), and the online subtitles at most
- * [SUBTITLE_CAP_BYTES] (25 MB), so the four together never pass [CACHE_CAP_BYTES] (500 MB).
+ * together hold at most [VIDEO_CAP_BYTES] (375 MB) on a phone, and [TV_VIDEO_CAP_BYTES]
+ * (150 MB) on a television, because a copy of last night's video that nobody asked to keep is
+ * a gigabyte of somebody's device spent on nothing. A television stick is often 8 GB altogether,
+ * so its whole budget is [TV_CACHE_CAP_BYTES] (200 MB) where a phone's is [CACHE_CAP_BYTES]
+ * (500 MB). [WatchCacheRules] enforces the cap with [CacheRule.UnderCap], oldest played first,
+ * and a download the viewer asked for is never counted against it. It is not a number the viewer
+ * can raise: every value above the cap is a way to fill your own disk by accident. Pictures,
+ * previews, documents and animations hold at most [NON_VIDEO_CAP_BYTES] (50 MB) on a phone and
+ * [TV_NON_VIDEO_CAP_BYTES] (20 MB) on a television, the online posters and backdrops at most
+ * [POSTER_CAP_BYTES] (50 MB) and [TV_POSTER_CAP_BYTES] (20 MB), and the online subtitles at most
+ * [SUBTITLE_CAP_BYTES] (25 MB) and [TV_SUBTITLE_CAP_BYTES] (10 MB), so the four together never
+ * pass their budget.
  *
  * Two things can force a deletion: the cache holding a different video, and the disk being full.
  * Both are answered before a single byte is fetched, so the viewer is told the video will not fit
@@ -34,18 +38,21 @@ object CacheShelf {
     const val WORTH_ASKING_BYTES = 64L * 1024 * 1024
 
     /**
-     * What the app is allowed to keep on disk altogether: [CACHE_CAP_BYTES], on every device.
+     * What the app is allowed to keep on disk altogether: [CACHE_CAP_BYTES] on a phone,
+     * [TV_CACHE_CAP_BYTES] on a television.
      *
-     * A flat 500 MB, not a share of the volume. The share used to let a phone with room to spare
-     * keep up to 4 GB of thumbnails and previews, which is the space this custom build is trying
-     * to save. The 500 MB is one budget shared by the four trims, not one each: cached videos
-     * hold at most [VIDEO_CAP_BYTES] ([WatchCacheRules] with [CacheRule.UnderCap]), pictures
-     * and previews at most [NON_VIDEO_CAP_BYTES] ([Td.trimStorage]), the online posters and
-     * backdrops at most [POSTER_CAP_BYTES] ([MetadataCache]), and the online subtitles at most
-     * [SUBTITLE_CAP_BYTES] ([SubtitleCache]), so the four together never pass 500 MB. The size
-     * of the disk does not change the answer: a small stick and a large phone both stop at 500 MB.
+     * A flat 500 MB on a phone, 200 MB on a television, not a share of the volume. The share used
+     * to let a phone with room to spare keep up to 4 GB of thumbnails and previews, which is the
+     * space this custom build is trying to save. Each budget is one budget shared by the four
+     * trims, not one each: cached videos hold at most [VIDEO_CAP_BYTES] ([WatchCacheRules] with
+     * [CacheRule.UnderCap]), pictures and previews at most [NON_VIDEO_CAP_BYTES] ([Td.trimStorage]),
+     * the online posters and backdrops at most [POSTER_CAP_BYTES] ([MetadataCache]), and the online
+     * subtitles at most [SUBTITLE_CAP_BYTES] ([SubtitleCache]), so the four together never pass
+     * their budget. The size of the disk does not change the answer: a small stick and a large
+     * phone both stop at their budget.
      */
-    fun ceiling(totalBytes: Long): Long = CACHE_CAP_BYTES
+    fun ceiling(totalBytes: Long, television: Boolean = false): Long =
+        if (television) TV_CACHE_CAP_BYTES else CACHE_CAP_BYTES
 
     /** The whole cache budget: cached videos, pictures, posters and subtitles together stop here. */
     const val CACHE_CAP_BYTES = 500L * 1024 * 1024
@@ -62,17 +69,36 @@ object CacheShelf {
     /** What the online subtitles hold at most: 25 MB of the 500 MB budget. */
     const val SUBTITLE_CAP_BYTES = 25L * 1024 * 1024
 
-    /** The video share of the budget, on every device. */
-    fun videoCeiling(totalBytes: Long): Long = VIDEO_CAP_BYTES
+    /** The whole cache budget on a television: 200 MB, the TMPlayer split that proved itself. */
+    const val TV_CACHE_CAP_BYTES = 200L * 1024 * 1024
 
-    /** The pictures and previews share of the budget, on every device. */
-    fun nonVideoCeiling(totalBytes: Long): Long = NON_VIDEO_CAP_BYTES
+    /** What cached videos hold at most on a television: 150 MB of the 200 MB budget. */
+    const val TV_VIDEO_CAP_BYTES = 150L * 1024 * 1024
 
-    /** The online posters share of the budget, on every device. */
-    fun posterCeiling(totalBytes: Long): Long = POSTER_CAP_BYTES
+    /** What pictures and previews hold at most on a television: 20 MB of the 200 MB budget. */
+    const val TV_NON_VIDEO_CAP_BYTES = 20L * 1024 * 1024
 
-    /** The online subtitles share of the budget, on every device. */
-    fun subtitleCeiling(totalBytes: Long): Long = SUBTITLE_CAP_BYTES
+    /** What the online posters hold at most on a television: 20 MB of the 200 MB budget. */
+    const val TV_POSTER_CAP_BYTES = 20L * 1024 * 1024
+
+    /** What the online subtitles hold at most on a television: 10 MB of the 200 MB budget. */
+    const val TV_SUBTITLE_CAP_BYTES = 10L * 1024 * 1024
+
+    /** The video share of the budget: 375 MB on a phone, 150 MB on a television. */
+    fun videoCeiling(totalBytes: Long, television: Boolean = false): Long =
+        if (television) TV_VIDEO_CAP_BYTES else VIDEO_CAP_BYTES
+
+    /** The pictures and previews share of the budget: 50 MB on a phone, 20 MB on a television. */
+    fun nonVideoCeiling(totalBytes: Long, television: Boolean = false): Long =
+        if (television) TV_NON_VIDEO_CAP_BYTES else NON_VIDEO_CAP_BYTES
+
+    /** The online posters share of the budget: 50 MB on a phone, 20 MB on a television. */
+    fun posterCeiling(totalBytes: Long, television: Boolean = false): Long =
+        if (television) TV_POSTER_CAP_BYTES else POSTER_CAP_BYTES
+
+    /** The online subtitles share of the budget: 25 MB on a phone, 10 MB on a television. */
+    fun subtitleCeiling(totalBytes: Long, television: Boolean = false): Long =
+        if (television) TV_SUBTITLE_CAP_BYTES else SUBTITLE_CAP_BYTES
 
     /** What the app keeps at most, on a device with room to spare: the same 500 MB cap. */
     const val MAX_CEILING_BYTES = CACHE_CAP_BYTES

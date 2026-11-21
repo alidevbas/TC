@@ -22,7 +22,7 @@ data class StorageSplit(
     val cachedBytes: Long,
     /** How many of those there are, so a row can say "4 videos" rather than name one of them. */
     val cachedCount: Int,
-    /** Thumbnails, previews, the database: everything that is not a video. */
+    /** Thumbnails and previews: everything that is not a video and not the database. */
     val otherBytes: Long,
     /** What the app holds altogether, counted in downloaded bytes: a half-downloaded file counts for what is on disk, not its full size. */
     val totalBytes: Long,
@@ -40,6 +40,12 @@ data class StorageSplit(
     val unfinishedCount: Int = 0,
     /** The online posters and backdrops, beside TDLib's own pictures. Counted in [totalBytes]. */
     val posterBytes: Long = 0,
+    /**
+     * TDLib's database: the session, the chats and the messages, walked on the disk. No cap
+     * trims it, so it is measured and shown on its own rather than hiding in [otherBytes]:
+     * the panel used to say about 120 MB while system Settings showed gigabytes.
+     */
+    val databaseBytes: Long = 0,
 ) {
     /** The unmatched files' share of [cachedBytes]. */
     val strayBytes: Long get() = strays.sumOf { it.bytes }
@@ -54,6 +60,7 @@ data class StorageSplit(
         recent = (cachedBytes - strayBytes).coerceAtLeast(0),
         unmatched = strayBytes,
         pictures = pictureBytes,
+        database = databaseBytes,
         deviceTotal = disk.totalBytes,
         deviceFree = disk.freeBytes,
     )
@@ -150,6 +157,12 @@ data class StorageSplit(
 
             val unfinishedBytes = unfinished.sumOf { it.downloadedBytes }
             val posters = runCatching { com.tmplayer.online.OnlineMetadata.current?.imageBytes() ?: 0L }.getOrDefault(0L)
+            // TDLib's files figure leaves the database out (its own directory, beside the files
+            // directory), so the database is walked here and counted on its own. A missing or
+            // unreadable directory counts as nothing rather than failing the whole measurement.
+            val databaseBytes = runCatching {
+                Td.paths?.databaseDir?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
+            }.getOrDefault(0L)
 
             // TDLib's figure counts a half-downloaded file at its full size: a video with 43 MB
             // of 1.06 GB on disk counts as 1.06 GB, so the panel said the app uses a gigabyte
@@ -175,11 +188,12 @@ data class StorageSplit(
                 // The remainder, floored: TDLib's total and a walk of the disk are taken a moment
                 // apart, and a negative band is worse than a missing one.
                 otherBytes = (realTotal - legacyDownloads - cached - unfinishedBytes).coerceAtLeast(0L),
-                totalBytes = maxOf(realTotal, legacyDownloads + cached + unfinishedBytes) + indexedBytes + posters,
+                totalBytes = maxOf(realTotal, legacyDownloads + cached + unfinishedBytes) + indexedBytes + posters + databaseBytes,
                 strays = strays,
                 unfinishedBytes = unfinishedBytes,
                 unfinishedCount = unfinished.size,
                 posterBytes = posters,
+                databaseBytes = databaseBytes,
             )
         }
 

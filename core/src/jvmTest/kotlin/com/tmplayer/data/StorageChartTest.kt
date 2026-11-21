@@ -17,9 +17,10 @@ class StorageChartTest {
         recent: Long = 0,
         unmatched: Long = 0,
         pictures: Long = 0,
+        database: Long = 0,
         total: Long = 32 * gb,
         free: Long = 10 * gb,
-    ) = StorageChart.Figures(downloads, unfinished, recent, unmatched, pictures, total, free)
+    ) = StorageChart.Figures(downloads, unfinished, recent, unmatched, pictures, database, total, free)
 
     @Test
     fun `other apps is the used space that is not TMPlayer's`() {
@@ -52,6 +53,17 @@ class StorageChartTest {
         val pictures = StorageChart.slices(f).single { it.part == Part.Pictures }
         assertEquals(StorageChart.MIN_SWEEP_DEG, pictures.sweepDeg, 0.001f)
         assertEquals(360f, StorageChart.slices(f).sumOf { it.sweepDeg.toDouble() }.toFloat(), 0.01f)
+    }
+
+    @Test
+    fun `the database counts in the app total and draws its own slice`() {
+        val f = figures(downloads = 1 * gb, pictures = 500 * mb, database = 2 * gb)
+        assertEquals(1 * gb + 500 * mb + 2 * gb, f.app)
+        assertEquals(32 * gb - 10 * gb - f.app, f.otherApps)
+        assertEquals(
+            listOf(Part.Downloads, Part.Pictures, Part.Database, Part.OtherApps, Part.Free),
+            StorageChart.slices(f).map { it.part },
+        )
     }
 
     @Test

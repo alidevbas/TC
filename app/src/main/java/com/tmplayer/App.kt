@@ -208,7 +208,10 @@ class App : Application() {
             apiKey = BuildConfig.OPENSUBTITLES_API_KEY,
             msoneKey = BuildConfig.MSONE_GATEWAY_KEY,
             store = OnlineSubtitlesStore(java.io.File(filesDir, "online/account.properties")),
-            cache = SubtitleCache(java.io.File(cacheDir, "online-subtitles")),
+            cache = SubtitleCache(
+                java.io.File(cacheDir, "online-subtitles"),
+                maxBytes = com.tmplayer.data.CacheShelf.subtitleCeiling(0L, com.tmplayer.data.FormFactor.isTv(this)),
+            ),
             appVersion = BuildConfig.VERSION_NAME,
         ).also { online -> backgroundScope.launch { runCatching { online.cache.prune() } } }
         // Sized against this device's heap before anything is cached. A stick and a phone are an
@@ -226,7 +229,10 @@ class App : Application() {
         OnlineMetadata.current = OnlineMetadata(
             buildKey = BuildConfig.TMDB_API_KEY,
             store = MetadataStore(java.io.File(filesDir, "online/metadata.properties")),
-            cache = MetadataCache(java.io.File(cacheDir, "online-metadata")),
+            cache = MetadataCache(
+                java.io.File(cacheDir, "online-metadata"),
+                imageCapBytes = com.tmplayer.data.CacheShelf.posterCeiling(0L, com.tmplayer.data.FormFactor.isTv(this)),
+            ),
             appVersion = BuildConfig.VERSION_NAME,
             omdbKey = BuildConfig.OMDB_API_KEY,
         ).also { metadata -> if (!safe) backgroundScope.launch { runCatching { metadata.warmUp() }; runCatching { metadata.cache.prune() } } }

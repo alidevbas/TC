@@ -27,6 +27,9 @@ object StorageChart {
         /** Thumbnails, previews and poster images. */
         Pictures,
 
+        /** TDLib's database: the session, the chats and the messages. Never trimmed by a cap. */
+        Database,
+
         /** Everything on the device that is not TMPlayer's. */
         OtherApps,
 
@@ -44,12 +47,13 @@ object StorageChart {
         val recent: Long,
         val unmatched: Long,
         val pictures: Long,
+        val database: Long = 0,
         val deviceTotal: Long,
         val deviceFree: Long,
     ) {
         /** What TMPlayer holds altogether. */
         val app: Long
-            get() = listOf(downloads, unfinished, recent, unmatched, pictures).sumOf { it.coerceAtLeast(0) }
+            get() = listOf(downloads, unfinished, recent, unmatched, pictures, database).sumOf { it.coerceAtLeast(0) }
 
         /**
          * Everything else that is used. The remainder rather than a measurement, floored: the
@@ -68,6 +72,7 @@ object StorageChart {
             Part.Recent -> recent
             Part.Unmatched -> unmatched
             Part.Pictures -> pictures
+            Part.Database -> database
             Part.OtherApps -> otherApps
             Part.Free -> if (deviceTotal > 0) deviceFree else 0
         }.coerceAtLeast(0)

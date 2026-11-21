@@ -45,11 +45,11 @@ object StorageAlerts {
      * Why storage is low, or null when it is not. [cacheBytes] is what the recently played videos
      * hold. A disk that has not been measured ([totalBytes] 0) is never low.
      */
-    fun reason(freeBytes: Long, totalBytes: Long, cacheBytes: Long): Reason? {
+    fun reason(freeBytes: Long, totalBytes: Long, cacheBytes: Long, television: Boolean = false): Reason? {
         if (totalBytes <= 0L) return null
         val floor = maxOf(LOW_FREE_BYTES, (totalBytes * LOW_SHARE).toLong())
         if (freeBytes < floor) return Reason.DeviceLow
-        if (cacheBytes > CacheShelf.videoCeiling(totalBytes)) return Reason.CacheOver
+        if (cacheBytes > CacheShelf.videoCeiling(totalBytes, television)) return Reason.CacheOver
         return null
     }
 
@@ -71,12 +71,12 @@ object StorageAlerts {
      * One check, behind its switch: measures with [disk] and the recently played records, stores
      * what it decided and returns the words to post, or null.
      */
-    suspend fun check(settings: SettingsStore, disk: DiskInfo, now: Long): Pair<String, String>? {
+    suspend fun check(settings: SettingsStore, disk: DiskInfo, now: Long, television: Boolean = false): Pair<String, String>? {
         if (!settings.noticeOnNow(Notice.LowStorage)) return null
         val cache = runCatching { settings.cachedVideosNow() }.getOrDefault(emptyList())
             .distinctBy { it.fileId }
             .sumOf { it.sizeBytes.coerceAtLeast(0L) }
-        val reason = reason(disk.freeBytes, disk.totalBytes, cache)
+        val reason = reason(disk.freeBytes, disk.totalBytes, cache, television)
         val (post, next) = decide(reason, settings.lowStorageAlertNow(), now)
         settings.setLowStorageAlert(next)
         return if (post && reason != null) words(reason, disk.freeBytes, cache) else null

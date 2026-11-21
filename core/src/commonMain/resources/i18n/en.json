@@ -718,6 +718,7 @@
     "overview_nothing": "Nothing to free up right now",
     "overview_using": "TMPlayer uses {size}",
     "part_cached": "Partly loaded",
+    "part_database": "Database",
     "part_downloaded": "Part downloaded",
     "part_downloads": "Downloads",
     "part_free": "Free",
