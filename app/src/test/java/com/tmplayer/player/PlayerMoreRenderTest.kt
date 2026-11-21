@@ -132,6 +132,7 @@ class PlayerMoreRenderTest {
         val pages = listOf<Pair<String, (PlayerMorePanel) -> Unit>>(
             "rotate" to { it.openOnRotation() },
             "volume" to { it.openOnVolume() },
+            "quality" to { it.openOnQuality() },
         )
         for ((page, open) in pages) {
             RuntimeEnvironment.setQualifiers("$phoneSideways-night-xhdpi")
@@ -162,6 +163,7 @@ class PlayerMoreRenderTest {
             copyLinkAtTime = true,
             rotatePicture = true,
             playerVolume = true,
+            quality = true,
         )
         override fun zoomDetail() = "135%"
         override fun tvEntries() = PlayerMenu.tvEntries(
@@ -174,9 +176,16 @@ class PlayerMoreRenderTest {
             copyLinkAtTime = true,
             rotatePicture = true,
             playerVolume = true,
+            quality = true,
         )
         override fun shape() = VideoScale.entries.getOrElse(3) { VideoScale.Fit }
         override fun speed() = 1.25f
+        override fun qualities() = listOf(
+            com.tmplayer.data.TelegramQuality(fileId = 2, width = 1920, height = 1080, codec = "h264", sizeBytes = 900_000_000),
+            com.tmplayer.data.TelegramQuality(fileId = 3, width = 1280, height = 720, codec = "h264", sizeBytes = 500_000_000),
+            com.tmplayer.data.TelegramQuality(fileId = 4, width = 854, height = 480, codec = "h264", sizeBytes = 250_000_000),
+        )
+        override fun quality() = 720
         override fun skipSilence() = false
         override fun stereo() = Stereo3d.OFF
         override fun stereoTagged(): Stereo3d.Layout? = null

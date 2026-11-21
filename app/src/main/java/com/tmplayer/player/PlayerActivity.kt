@@ -3642,6 +3642,16 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         return com.tmplayer.data.TelegramQualities.lighter(now)
     }
 
+    /**
+     * Whether the Quality line is offered: the video came from Telegram with copies to choose
+     * from, and plays one of them or the upload (not a file on this device or a video of pieces).
+     * The same guard [lighterQuality] uses for the next copy down.
+     */
+    private fun hasQualities(): Boolean {
+        val fresh = postItem ?: return false
+        return fresh.qualities.isNotEmpty() && downloadedVideo == null && joinedSource == null
+    }
+
     /** The video playing, as the chat lists it, for the series view's grouping. */
     private fun currentItem(): MediaItem = MediaItem(
         chatId = chatId,
@@ -7651,6 +7661,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             removeIntroMark = skipCtl.canMark && skipCtl.hasOwnMark,
             rotatePicture = stereoOffered(),
             playerVolume = !castUp(),
+            quality = hasQualities(),
         )
         override fun zoomDetail(): String? =
             zoom.takeIf { it.zoomed }?.let { L.messages.formatter.scalePercent(it.percent) }
@@ -7672,9 +7683,13 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             removeIntroMark = skipCtl.canMark && skipCtl.hasOwnMark,
             rotatePicture = stereoOffered(),
             playerVolume = !castUp(),
+            quality = hasQualities(),
         )
         override fun shape() = videoScale
         override fun speed() = playbackSpeed
+        override fun qualities() = postItem?.qualities.orEmpty()
+        override fun quality() = playingQuality
+        override fun setQuality(height: Int) = switchQuality(height)
         override fun skipSilence() = skipSilence
         override fun stereo() = stereo
         override fun stereoTagged() = stereoTagged

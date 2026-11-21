@@ -2288,6 +2288,8 @@
     "previous_episode": "الحلقة السابقة",
     "previous_episode_hint": "{episode} (Shift+P)",
     "previous_up": "السابق: {title}",
+    "quality": "الجودة",
+    "quality_original": "الأصلية",
     "quality_switched": "يُشغَّل الآن {quality}",
     "quiet_loud_scenes": "تخفيف المشاهد الصاخبة",
     "quiet_loud_scenes_off": "تخفيف المشاهد الصاخبة متوقف",

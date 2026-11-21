@@ -37,6 +37,11 @@ enum class PlayerMenuEntry {
     /** The speeds as a page, the one playing on the line; the row's button opens the same page. */
     Speed,
     /**
+     * The copies Telegram holds of this video, as a page, the one playing on the line. Only
+     * while there are copies to choose from: a video with none has no line.
+     */
+    Quality,
+    /**
      * Player volume (#33): the player's own gain under the device's, 1 per cent a step
      * ([PlayerVolume]). Left and Right step it on the line itself; OK opens its page. Not on a cast.
      */
@@ -122,6 +127,8 @@ enum class PhoneMenuEntry {
     Stereo,
     /** The speeds as a page, the one playing on the line, as the row's button opens them. */
     Speed,
+    /** The copies Telegram holds of this video, as a page, as on the television. */
+    Quality,
     /** Player volume (#33), as on the television: a page with Quieter and Louder. */
     PlayerVolume,
     VolumeBoost,
@@ -185,6 +192,7 @@ fun PhoneMenuEntry.label(
     PhoneMenuEntry.ResetZoom -> L.playerResetZoom
     PhoneMenuEntry.Stereo -> stereo?.let { L.commonWithDetail(L.playerStereo, it) } ?: L.playerStereo
     PhoneMenuEntry.Speed -> L.playerSpeed
+    PhoneMenuEntry.Quality -> L.playerQuality
     PhoneMenuEntry.RotatePicture -> L.playerRotatePicture
     PhoneMenuEntry.PlayerVolume -> L.playerVolumeLevel
     PhoneMenuEntry.VolumeBoost -> L.playerVolumeBoost
@@ -279,6 +287,7 @@ object PlayerMenu {
         removeIntroMark: Boolean = false,
         rotatePicture: Boolean = false,
         playerVolume: Boolean = false,
+        quality: Boolean = false,
     ): List<PlayerMenuEntry> = buildList {
         add(PlayerMenuEntry.LockScreen)
         add(PlayerMenuEntry.PlaybackDetails)
@@ -287,6 +296,7 @@ object PlayerMenu {
         if (rotatePicture) add(PlayerMenuEntry.RotatePicture)
         if (stereo) add(PlayerMenuEntry.Stereo)
         add(PlayerMenuEntry.Speed)
+        if (quality) add(PlayerMenuEntry.Quality)
         if (playerVolume) add(PlayerMenuEntry.PlayerVolume)
         add(PlayerMenuEntry.VolumeBoost)
         add(PlayerMenuEntry.NightMode)
@@ -356,6 +366,7 @@ object PlayerMenu {
         removeIntroMark: Boolean = false,
         rotatePicture: Boolean = false,
         playerVolume: Boolean = false,
+        quality: Boolean = false,
     ): List<PhoneMenuEntry> = buildList {
         add(PhoneMenuEntry.LockScreen)
         if (pictureInPicture) add(PhoneMenuEntry.PictureInPicture)
@@ -364,6 +375,7 @@ object PlayerMenu {
         if (rotatePicture) add(PhoneMenuEntry.RotatePicture)
         if (stereo) add(PhoneMenuEntry.Stereo)
         add(PhoneMenuEntry.Speed)
+        if (quality) add(PhoneMenuEntry.Quality)
         if (playerVolume) add(PhoneMenuEntry.PlayerVolume)
         add(PhoneMenuEntry.VolumeBoost)
         add(PhoneMenuEntry.NightMode)

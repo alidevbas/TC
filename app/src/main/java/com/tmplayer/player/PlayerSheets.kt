@@ -40,6 +40,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.tmplayer.data.Bookmark
 import com.tmplayer.data.MediaItem
+import com.tmplayer.data.TelegramQualities
+import com.tmplayer.data.TelegramQuality
 import com.tmplayer.data.VideoCopies
 import com.tmplayer.ui.browse.copyDetail
 import com.tmplayer.ui.browse.copyHeading
@@ -416,6 +418,40 @@ internal fun SpeedSheet(
                 FineSpeedLines(current, onFine, if (preset == null) focus else null)
             }
             SkipSilenceLine(skipSilence, onSkipSilence)
+        }
+        FocusOnOpen(focus)
+    }
+}
+
+/**
+ * The copies Telegram holds of this video, the one playing marked: the upload as it was posted
+ * ("Original") first, then the copies tallest first. A pick closes the panel and plays the copy
+ * from the same moment (see [PlayerActivity.switchQuality]).
+ */
+@Composable
+internal fun QualitySheet(
+    current: Int,
+    options: List<TelegramQuality>,
+    onPick: (Int) -> Unit,
+    onDismiss: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val s = LocalStrings.current
+    val focus = remember { FocusRequester() }
+    // The upload first, then Telegram's copies tallest first: the list [options] already arrives
+    // arranged that way (see [TelegramQualities.arrange]).
+    val rows = listOf(0 to s.playerQualityOriginal) + options.map { it.height to TelegramQualities.label(it.height) }
+    ChoiceSheet(title = s.playerQuality, onDismiss = onDismiss, onClose = onClose, fullScreen = true) {
+        ChoiceList {
+            rows.forEach { (height, label) ->
+                val selected = height == current
+                ChoiceLine(
+                    title = label,
+                    detail = if (selected) s.playerQualitySwitched(quality = label) else null,
+                    selected = selected,
+                    modifier = if (selected) Modifier.focusRequester(focus) else Modifier,
+                ) { onPick(height) }
+            }
         }
         FocusOnOpen(focus)
     }

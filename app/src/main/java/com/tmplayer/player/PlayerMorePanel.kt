@@ -82,6 +82,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
 import com.tmplayer.R
 import com.tmplayer.data.Bookmark
+import com.tmplayer.data.TelegramQualities
+import com.tmplayer.data.TelegramQuality
 import com.tmplayer.i18n.Translator
 import com.tmplayer.ui.components.ChoiceLine
 import com.tmplayer.ui.components.ChoiceList
@@ -123,6 +125,15 @@ interface PlayerMoreHost {
     /** The pinch zoom as its line shows it ("135%"), or null at 100 per cent. */
     fun zoomDetail(): String? = null
     fun speed(): Float
+
+    /** The copies Telegram holds of this video, tallest first, or empty for one with none. */
+    fun qualities(): List<TelegramQuality> = emptyList()
+
+    /** The height of the copy playing, 0 for the upload as it was posted. */
+    fun quality(): Int = 0
+
+    /** Play the copy at [height] (0 for the upload), from the same moment. */
+    fun setQuality(height: Int) = Unit
     fun skipSilence(): Boolean
     fun stereo(): Stereo3d
     fun stereoTagged(): Stereo3d.Layout?
@@ -201,6 +212,7 @@ class PlayerMorePanel(
         data object Main : Page
         data object Shape : Page
         data object Speed : Page
+        data object Quality : Page
         data object Stereo : Page
         data object Sleep : Page
         data object Keys : Page
@@ -265,6 +277,13 @@ class PlayerMorePanel(
         open()
         openedFrom = Kind.RotatePicture
         page = Page.Rotation
+    }
+
+    /** Opens it straight on Quality's page, for the render tests. */
+    internal fun openOnQuality() {
+        open()
+        openedFrom = Kind.Quality
+        page = Page.Quality
     }
 
     /** Opens it straight on Player volume's page, for the render tests. */
@@ -416,7 +435,7 @@ class PlayerMorePanel(
 
     /** Every line the panel can carry: the phone's and the television's entries share these names. */
     private enum class Kind {
-        LockScreen, PictureInPicture, PlaybackDetails, StartOver, PictureShape, ResetZoom, RotatePicture, Stereo, Speed,
+        LockScreen, PictureInPicture, PlaybackDetails, StartOver, PictureShape, ResetZoom, RotatePicture, Stereo, Speed, Quality,
         PlayerVolume, VolumeBoost, NightMode, EvenVolume, SleepTimer, AbLoop, RepeatVideo, NextChapter, PreviousChapter,
         NextFrame, PreviousFrame, SaveFrame, AddBookmark, Bookmarks, MarkIntro, RemoveIntroMark, OtherEngine, OpenInAnotherApp,
         CopyLinkAtTime, LoadSubtitleFile, SaveToDownloads, MarkWatched, ReportStutter, ReportWrongPicture, RemoteKeys,
@@ -480,6 +499,10 @@ class PlayerMorePanel(
             Kind.ResetZoom -> Line(kind, s.playerResetZoom, TmIcons.Refresh, host.zoomDetail())
             Kind.Stereo -> Line(kind, s.playerStereo, TmIcons.Visibility, host.stereoDetail() ?: s.commonOff)
             Kind.Speed -> Line(kind, s.playerSpeed, ImageVector.vectorResource(R.drawable.ic_speed), PlaybackSpeed.label(host.speed()))
+            Kind.Quality -> {
+                val now = host.quality()
+                Line(kind, s.playerQuality, ImageVector.vectorResource(R.drawable.ic_quality), if (now == 0) s.playerQualityOriginal else TelegramQualities.label(now))
+            }
             Kind.RotatePicture -> Line(kind, s.playerRotatePicture, TmIcons.Refresh, rotationDetail(host.pictureRotation()))
             Kind.PlayerVolume -> {
                 val percent = Translator.messages.formatter.scalePercent(host.playerVolume())
@@ -538,6 +561,7 @@ class PlayerMorePanel(
         val pageFor: Page? = when (kind) {
             Kind.PictureShape -> Page.Shape
             Kind.Speed -> Page.Speed
+            Kind.Quality -> Page.Quality
             Kind.Stereo -> Page.Stereo
             Kind.SleepTimer -> Page.Sleep
             Kind.RemoteKeys -> Page.Keys
@@ -617,6 +641,13 @@ class PlayerMorePanel(
                     onClose = ::close,
                 )
             }
+            Page.Quality -> QualitySheet(
+                current = host.quality(),
+                options = host.qualities(),
+                onPick = { close(); host.setQuality(it) },
+                onDismiss = ::back,
+                onClose = ::close,
+            )
             Page.Sleep -> SleepSheet(
                 running = host.sleepDetail(),
                 chosen = host.sleepChoice(),

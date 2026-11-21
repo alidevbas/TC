@@ -2288,6 +2288,8 @@
     "previous_episode": "Previous episode",
     "previous_episode_hint": "{episode} (Shift+P)",
     "previous_up": "Previous: {title}",
+    "quality": "Quality",
+    "quality_original": "Original",
     "quality_switched": "Now playing {quality}",
     "quiet_loud_scenes": "Quiet loud scenes",
     "quiet_loud_scenes_off": "Quiet loud scenes off",

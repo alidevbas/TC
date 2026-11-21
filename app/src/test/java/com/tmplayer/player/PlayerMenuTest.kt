@@ -39,6 +39,33 @@ class PlayerMenuTest {
     }
 
     @Test
+    fun `quality is offered only for a video with copies to choose from, after Speed`() {
+        val with = PlayerMenu.tvEntries(pictureInPicture = true, quality = true)
+        assertEquals(PlayerMenuEntry.Speed, with[with.indexOf(PlayerMenuEntry.Quality) - 1])
+        assertFalse(PlayerMenuEntry.Quality in PlayerMenu.tvEntries(pictureInPicture = true))
+    }
+
+    @Test
+    fun `the phone overflow offers quality after Speed too`() {
+        val with = PlayerMenu.phoneEntries(
+            pictureInPicture = false,
+            openInAnotherApp = true,
+            saveToDownloads = false,
+            markWatched = false,
+            quality = true,
+        )
+        assertEquals(PhoneMenuEntry.Speed, with[with.indexOf(PhoneMenuEntry.Quality) - 1])
+        assertFalse(
+            PhoneMenuEntry.Quality in PlayerMenu.phoneEntries(
+                pictureInPicture = false,
+                openInAnotherApp = true,
+                saveToDownloads = false,
+                markWatched = false,
+            ),
+        )
+    }
+
+    @Test
     fun `the frame steps are offered only while paused, after the repeat line`() {
         val paused = PlayerMenu.tvEntries(pictureInPicture = true, paused = true)
         val at = paused.indexOf(PlayerMenuEntry.AbLoop)
