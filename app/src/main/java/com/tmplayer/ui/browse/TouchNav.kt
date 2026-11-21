@@ -107,8 +107,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import com.tmplayer.ui.i18n.LocalStrings
 import com.tmplayer.ui.icons.TmIcons
 import com.tmplayer.ui.theme.FloatingTone
-import com.tmplayer.ui.theme.Glass
-import com.tmplayer.ui.theme.glassSurface
+import com.tmplayer.ui.theme.hazeBar
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import com.tmplayer.ui.theme.Motion
 import com.tmplayer.ui.theme.Tone
 import com.tmplayer.ui.theme.floatingBorder
@@ -238,6 +239,9 @@ internal fun TouchNavHost(
     content: @Composable () -> Unit,
 ) {
     val reduced = rememberReducedMotion() || Motion.reduced
+    // The frosted-glass state the bars blur with: the pages mark their content as its source
+    // and the tabs and the actions pill blur what scrolls under them.
+    val hazeState = remember { HazeState() }
     SideEffect {
         chrome.pageKey = pageKey
         chrome.youBadge = nav.updateVersion != null
@@ -281,7 +285,8 @@ internal fun TouchNavHost(
             ) {
                 Box(
                     Modifier
-                        .fillMaxSize(),
+                        .fillMaxSize()
+                        .hazeSource(hazeState),
                 ) { content() }
             }
 
@@ -300,6 +305,7 @@ internal fun TouchNavHost(
                     onSearch = nav.onSearch,
                     onDownloads = retap(TouchDestination.Downloads, nav.onDownloads),
                     onProfile = retap(TouchDestination.Profile, nav.onSettings),
+                    hazeState = hazeState,
                     modifier = Modifier.padding(bottom = navigationBar),
                 )
             }
@@ -318,6 +324,7 @@ internal fun TouchNavHost(
                         Modifier
                             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End + WindowInsetsSides.Bottom))
                             .padding(end = 16.dp, bottom = BAR_MARGIN + TAB_BAR_HEIGHT),
+                        hazeState,
                     )
                 }
             }
@@ -358,12 +365,13 @@ internal fun TouchNavHost(
 
 /** A page's own buttons, in one small floating pill. */
 @Composable
-private fun ActionsPill(actions: @Composable RowScope.() -> Unit, modifier: Modifier) {
+private fun ActionsPill(actions: @Composable RowScope.() -> Unit, modifier: Modifier, hazeState: HazeState) {
     Row(
         modifier
             .height(ACTIONS_HEIGHT)
             .shadow(BAR_SHADOW, CircleShape)
-            .glassSurface(Glass.fillSoft, CircleShape)
+            .clip(CircleShape)
+            .hazeBar(hazeState)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = actions,
@@ -523,11 +531,12 @@ internal fun rememberTouchExploration(): Boolean {
 }
 
 /**
- * The bottom tabs: Home, Search, Downloads and Profile in one glass row above the navigation
- * bar, each its icon with its name under it, as a tab bar has. The current tab sits on a rounded
- * pill in the accent, which slides from tab to tab. On a page behind the gear (Favourites,
- * History, Watch later) no tab is lit. Downloads wears the number running ([downloading]).
- * Every press and the highlight are pills, round like the row they sit in.
+ * The bottom tabs: Home, Search, Downloads and Profile in one floating glass pill above the
+ * navigation bar, centred and inset from the screen's edges, each its icon with its name under
+ * it, as a tab bar has. The current tab sits on a rounded pill in the accent, which slides from
+ * tab to tab. On a page behind the gear (Favourites, History, Watch later) no tab is lit.
+ * Downloads wears the number running ([downloading]). Every press and the highlight are pills,
+ * round like the row they sit in.
  */
 @Composable
 private fun BottomTabs(
@@ -537,6 +546,7 @@ private fun BottomTabs(
     onSearch: () -> Unit,
     onDownloads: () -> Unit,
     onProfile: () -> Unit,
+    hazeState: HazeState,
     modifier: Modifier = Modifier,
 ) {
     val s = LocalStrings.current
@@ -552,10 +562,12 @@ private fun BottomTabs(
     Box(
         modifier
             .fillMaxWidth()
+            .widthIn(max = 480.dp)
             .height(TAB_BAR_HEIGHT)
-            .padding(horizontal = 12.dp)
+            .padding(horizontal = 24.dp)
             .shadow(BAR_SHADOW, CircleShape)
-            .glassSurface(Glass.fill, CircleShape),
+            .clip(CircleShape)
+            .hazeBar(hazeState),
         contentAlignment = Alignment.Center,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {

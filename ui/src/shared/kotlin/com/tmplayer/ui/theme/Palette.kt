@@ -93,8 +93,9 @@ object Corner {
     /** Text fields, list rows and tiles. */
     val Medium = 12.dp
 
-    /** Cards and the panels inside a screen. */
-    val Large = 16.dp
+    /** Cards and the panels inside a screen. 12dp, the same as [Medium]: BitChord's scale has only
+     * 8 and 12, so a card and a field share the radius rather than differing by 4dp. */
+    val Large = 12.dp
 
     /** Dialogs and sheets, which sit above everything else and are shaped to say so. */
     val ExtraLarge = 28.dp
@@ -121,86 +122,86 @@ object TmSchemes {
      * Dark.
      *
      * Every role Material components read is set, so no card, chip or sheet falls back to
-     * Compose's lavender defaults. The hue is Telegram's, because that is what the app is: a
-     * Telegram client, and it stays in the accent roles. The neutrals (the background, the
-     * surface steps, the outline and the text) have most of their chroma taken out, so the ground
-     * is a deep, nearly hueless dark and the artwork on it supplies the colour, the way a cinema
-     * app's does. Muted text is 9.3:1 on the background and 8.6:1 on [Tone.surface].
+     * Compose's lavender defaults. The ground is pure black and the surfaces the greys BitChord
+     * draws on it, and the primary is white, so the interface itself is monochrome and the
+     * artwork on it supplies the colour. An accent picked in Settings only recolours the accent
+     * roles; the ground, the surfaces and the text stay monochrome. Muted text is 6.4:1 on the
+     * background and 5.9:1 on [Tone.surface].
      */
     val Dark: ColorScheme = darkColorScheme(
-        primary = Color(0xFF79D0F5),
-        onPrimary = Color(0xFF003546),
-        primaryContainer = Color(0xFF004D64),
-        onPrimaryContainer = Color(0xFFBEE9FF),
-        inversePrimary = Color(0xFF00677F),
-        secondary = Color(0xFFB4CAD6),
-        onSecondary = Color(0xFF1F333C),
-        secondaryContainer = Color(0xFF354A53),
-        onSecondaryContainer = Color(0xFFD0E6F2),
-        tertiary = Color(0xFFC6C2EA),
-        onTertiary = Color(0xFF2F2D4D),
-        tertiaryContainer = Color(0xFF464364),
-        onTertiaryContainer = Color(0xFFE3DFFF),
+        primary = Color(0xFFFFFFFF),
+        onPrimary = Color(0xFF000000),
+        primaryContainer = Color(0xFF2C2C2E),
+        onPrimaryContainer = Color(0xFFFFFFFF),
+        inversePrimary = Color(0xFF000000),
+        secondary = Color(0xFFAEAEB2),
+        onSecondary = Color(0xFF000000),
+        secondaryContainer = Color(0xFF2C2C2E),
+        onSecondaryContainer = Color(0xFFFFFFFF),
+        tertiary = Color(0xFF8E8E93),
+        onTertiary = Color(0xFF000000),
+        tertiaryContainer = Color(0xFF1C1C1E),
+        onTertiaryContainer = Color(0xFFAEAEB2),
         error = Color(0xFFFFB4AB),
         onError = Color(0xFF690005),
         errorContainer = Color(0xFF93000A),
         onErrorContainer = Color(0xFFFFDAD6),
-        background = Color(0xFF0C0E10),
-        onBackground = Color(0xFFF2F4F5),
-        surface = Color(0xFF0C0E10),
-        onSurface = Color(0xFFF2F4F5),
-        surfaceVariant = Color(0xFF40484C),
-        onSurfaceVariant = Color(0xFFAEB5BB),
-        surfaceContainerLowest = Color(0xFF08090A),
-        surfaceContainerLow = Color(0xFF15181B),
-        surfaceContainer = Color(0xFF1A1D20),
-        surfaceContainerHigh = Color(0xFF23272A),
-        surfaceContainerHighest = Color(0xFF2D3134),
-        surfaceBright = Color(0xFF33373A),
-        surfaceDim = Color(0xFF0C0E10),
-        outline = Color(0xFF8A9297),
-        outlineVariant = Color(0xFF2E3337),
-        inverseSurface = Color(0xFFDEE3E7),
-        inverseOnSurface = Color(0xFF2B3134),
+        background = Color(0xFF000000),
+        onBackground = Color(0xFFFFFFFF),
+        surface = Color(0xFF0D0D0F),
+        onSurface = Color(0xFFFFFFFF),
+        surfaceVariant = Color(0xFF1C1C1E),
+        onSurfaceVariant = Color(0xFF8E8E93),
+        surfaceContainerLowest = Color(0xFF000000),
+        surfaceContainerLow = Color(0xFF0D0D0F),
+        surfaceContainer = Color(0xFF1C1C1E),
+        surfaceContainerHigh = Color(0xFF232326),
+        surfaceContainerHighest = Color(0xFF2C2C2E),
+        surfaceBright = Color(0xFF2C2C2E),
+        surfaceDim = Color(0xFF000000),
+        outline = Color(0xFF2C2C2E),
+        outlineVariant = Color(0xFF1C1C1E),
+        inverseSurface = Color(0xFFFFFFFF),
+        inverseOnSurface = Color(0xFF0D0D0F),
         scrim = Color(0xFF000000),
     )
 
-    /** The same scheme in daylight. */
+    /** The same scheme in daylight: a white ground, the same greys, a black primary. */
     val Light: ColorScheme = lightColorScheme(
-        primary = Color(0xFF00677F),
+        primary = Color(0xFF000000),
         onPrimary = Color(0xFFFFFFFF),
-        primaryContainer = Color(0xFFB6EAFF),
-        onPrimaryContainer = Color(0xFF001F28),
-        inversePrimary = Color(0xFF79D0F5),
-        secondary = Color(0xFF4C616B),
+        primaryContainer = Color(0xFFE5E5EA),
+        onPrimaryContainer = Color(0xFF000000),
+        inversePrimary = Color(0xFFFFFFFF),
+        secondary = Color(0xFF636366),
         onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFCFE6F1),
-        onSecondaryContainer = Color(0xFF071E26),
-        tertiary = Color(0xFF5D5B7D),
+        secondaryContainer = Color(0xFFE5E5EA),
+        onSecondaryContainer = Color(0xFF000000),
+        tertiary = Color(0xFF8E8E93),
         onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFE3DFFF),
-        onTertiaryContainer = Color(0xFF1A1836),
+        tertiaryContainer = Color(0xFFF2F2F7),
+        onTertiaryContainer = Color(0xFF636366),
         error = Color(0xFFBA1A1A),
         onError = Color(0xFFFFFFFF),
         errorContainer = Color(0xFFFFDAD6),
         onErrorContainer = Color(0xFF410002),
-        background = Color(0xFFF6FAFD),
-        onBackground = Color(0xFF171C1F),
-        surface = Color(0xFFF6FAFD),
-        onSurface = Color(0xFF171C1F),
-        surfaceVariant = Color(0xFFDCE4E9),
-        onSurfaceVariant = Color(0xFF40484C),
+        background = Color(0xFFFFFFFF),
+        onBackground = Color(0xFF000000),
+        surface = Color(0xFFF7F7F9),
+        onSurface = Color(0xFF000000),
+        surfaceVariant = Color(0xFFF2F2F7),
+        onSurfaceVariant = Color(0xFF6E6E73),
         surfaceContainerLowest = Color(0xFFFFFFFF),
-        surfaceContainerLow = Color(0xFFF0F4F8),
-        surfaceContainer = Color(0xFFEAEEF2),
-        surfaceContainerHigh = Color(0xFFE4E9EC),
-        surfaceContainerHighest = Color(0xFFDEE3E7),
-        surfaceBright = Color(0xFFF6FAFD),
-        surfaceDim = Color(0xFFD6DBDF),
-        outline = Color(0xFF70787D),
-        outlineVariant = Color(0xFFC0C8CD),
-        inverseSurface = Color(0xFF2B3134),
-        inverseOnSurface = Color(0xFFECF1F5),
+        surfaceContainerLow = Color(0xFFF7F7F9),
+        surfaceContainer = Color(0xFFF2F2F7),
+        surfaceContainerHigh = Color(0xFFE9E9EE),
+        surfaceContainerHighest = Color(0xFFD9D9DE),
+        surfaceBright = Color(0xFFFFFFFF),
+        surfaceDim = Color(0xFFE5E5EA),
+        outline = Color(0xFFD1D1D6),
+        outlineVariant = Color(0xFFE5E5EA),
+        inverseSurface = Color(0xFF000000),
+        inverseOnSurface = Color(0xFFF7F7F9),
         scrim = Color(0xFF000000),
     )
 
@@ -264,8 +265,9 @@ fun ColorScheme.withAccent(accent: Accent, dark: Boolean): ColorScheme {
  * the dark the primary at tone 80 with tone 20 on it and a tone 30 container under tone 90 text,
  * in daylight the primary at 40 with white on it and a tone 90 container under tone 10 text; the
  * secondary is the seed's hue with little chroma, the tertiary 60 degrees round from it. Two are
- * set by hand: Red keeps a Netflix-like red as its dark primary with white on it (4.8:1), and
- * Monochrome is greys alone, near white on the dark ground and near black in daylight.
+ * set by hand: Red keeps Apple Music's red (#FA2D48) as its primary in both modes, with black on
+ * it (5.5:1, since white on it is only 3.8:1), and Monochrome is greys alone, near white on the
+ * dark ground and near black in daylight.
  *
  * Every pair a word is written on passes WCAG AA (4.5:1) and every primary stands out from the
  * ground and the raised surfaces by 3:1, in light, dark and pure black; AccentContrastTest checks
@@ -293,7 +295,7 @@ object TmAccents {
 
     private val darkRoles: Map<Accent, AccentRoles> = mapOf(
         Accent.Red to roles(
-            0xFFE50914, 0xFFFFFFFF, 0xFF8C1D18, 0xFFFFDAD5, 0xFFC0141C,
+            0xFFFA2D48, 0xFF000000, 0xFF8C1D18, 0xFFFFDAD5, 0xFFFA2D48,
             0xFFE1BFB7, 0xFF432A24, 0xFF5C403A, 0xFFFEDBD3,
             0xFFD2C79A, 0xFF36310B, 0xFF4E4721, 0xFFEEE3B5,
         ),
@@ -336,7 +338,7 @@ object TmAccents {
 
     private val lightRoles: Map<Accent, AccentRoles> = mapOf(
         Accent.Red to roles(
-            0xFFC0141C, 0xFFFFFFFF, 0xFFFFDAD5, 0xFF410003, 0xFFFFB4AB,
+            0xFFFA2D48, 0xFF000000, 0xFFFFDAD5, 0xFF410003, 0xFFFA2D48,
             0xFF755751, 0xFFFFFFFF, 0xFFFEDBD3, 0xFF2D150F,
             0xFF675F37, 0xFFFFFFFF, 0xFFEEE3B5, 0xFF211C00,
         ),
@@ -446,22 +448,23 @@ val TmShapes = Shapes(
  * class, since neither theme system will take the other's. Keep the two in step.
  *
  * [Typography.displaySmall] is the one style above the headlines: the title of a hero or a page,
- * bold and set a little tight, the only big type on a screen.
+ * extra bold and set a little tight, the only big type on a screen. The tracking follows
+ * BitChord's: tight and negative on the big sizes, opening out as the type gets smaller.
  */
 val TmTouchTypography = Typography(
-    displaySmall = TextStyle(fontSize = 32.sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp),
-    headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 40.sp),
-    headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 36.sp),
-    headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
-    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    displaySmall = TextStyle(fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp),
+    headlineLarge = TextStyle(fontSize = 30.sp, lineHeight = 36.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
+    headlineSmall = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleLarge = TextStyle(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.05.sp),
+    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.05.sp),
+    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.2.sp),
+    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.3.sp),
+    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.3.sp),
+    labelLarge = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.25.sp),
+    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.25.sp),
+    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.3.sp),
 )
 
 /**

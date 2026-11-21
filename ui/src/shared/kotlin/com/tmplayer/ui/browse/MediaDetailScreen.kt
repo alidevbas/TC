@@ -97,6 +97,8 @@ import com.tmplayer.ui.online.rememberTitleLogoReady
 import com.tmplayer.ui.online.rememberTrailerLauncher
 import com.tmplayer.ui.theme.Corner
 import com.tmplayer.ui.theme.Tone
+import com.tmplayer.ui.theme.artworkBackground
+import com.tmplayer.ui.theme.rememberArtworkTint
 import com.tmplayer.ui.theme.rememberReducedMotion
 import kotlinx.coroutines.launch
 
@@ -168,7 +170,9 @@ fun MediaDetailScreen(
     val page = DetailPage(item, chatTitle, watched, finished, rows, meta, extras, source, firstAction, onOpenItem, bookmarks, onOpenBookmark, onPickCopy, copyStarted, metaState, extrasState)
     // Decided on the first frame and kept for the visit, the phone turned included.
     val holds = rememberHolds(page, firstPaint)
-    BoxWithConstraints(modifier.fillMaxSize().background(Tone.background)) {
+    // The page's ground, tinted from the backdrop or the poster once either is decoded.
+    val tint = rememberArtworkTint(meta?.wideUrl ?: meta?.posterUrl)
+    BoxWithConstraints(modifier.fillMaxSize().background(artworkBackground(tint))) {
         val wide = maxWidth > maxHeight
         // Until the first frame only the page's own ground and its way out, while the caches are asked.
         if (firstPaint) {

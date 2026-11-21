@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.ButtonDefaults
@@ -24,6 +26,7 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
 import androidx.tv.material3.lightColorScheme as tvLightColorScheme
+import com.tmplayer.R
 import com.tmplayer.data.FormFactor
 import com.tmplayer.data.SettingsStore
 import com.tmplayer.data.Accent
@@ -39,6 +42,19 @@ import com.tmplayer.ui.theme.withFamily
  * live in `:ui` (Palette.kt), shared with the desktop; what is here is Android's own: the
  * television's tv-material theme built from that palette, and the wallpaper colours of a phone.
  */
+
+/**
+ * Inter, the open face closest to SF Pro, bundled as static TTFs (OFL) in res/font: the app's
+ * typeface wherever the viewer has not picked another. The Default typeface is the system's own
+ * face, so Inter is what Default resolves to here; Serif and Typewriter keep theirs.
+ */
+private val InterFontFamily = FontFamily(
+    Font(R.font.inter_regular, FontWeight.Normal),
+    Font(R.font.inter_medium, FontWeight.Medium),
+    Font(R.font.inter_semi_bold, FontWeight.SemiBold),
+    Font(R.font.inter_bold, FontWeight.Bold),
+    Font(R.font.inter_extra_bold, FontWeight.ExtraBold),
+)
 
 
 /**
@@ -102,7 +118,7 @@ private fun tvColors(scheme: ColorScheme, dark: Boolean) = if (dark) {
  * tv-material's.
  */
 private fun tvDisplaySmall() =
-    TextStyle(fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp)
+    TextStyle(fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.5).sp)
 
 /**
  * 10-foot UI, sized against the screen this actually runs on.
@@ -117,16 +133,16 @@ private fun tvDisplaySmall() =
  */
 private val typography = Typography(
     displaySmall = tvDisplaySmall(),
-    headlineLarge = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.Bold),
-    headlineMedium = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.SemiBold),
-    titleLarge = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontSize = 15.sp),
-    bodyMedium = TextStyle(fontSize = 13.sp),
+    headlineLarge = TextStyle(fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.4).sp),
+    headlineMedium = TextStyle(fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.25).sp),
+    titleLarge = TextStyle(fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.2).sp),
+    titleMedium = TextStyle(fontSize = 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.05.sp),
+    bodyLarge = TextStyle(fontSize = 15.sp, letterSpacing = 0.2.sp),
+    bodyMedium = TextStyle(fontSize = 13.sp, letterSpacing = 0.3.sp),
     // Defined rather than left to inherit: TV Material's default bodySmall is 12sp, a desk size,
     // and the places that use it carry text worth reading from a sofa.
-    bodySmall = TextStyle(fontSize = 13.sp),
-    labelLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+    bodySmall = TextStyle(fontSize = 13.sp, letterSpacing = 0.3.sp),
+    labelLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.25.sp),
 )
 
 /**
@@ -150,25 +166,25 @@ fun tmButtonColors() = ButtonDefaults.colors(
 /**
  * The same roles at the sizes Material 3 ships for a device held in the hand.
  *
- * Material 3's own defaults for these roles, written out rather than inherited because the roles
- * here belong to `androidx.tv.material3.Typography`, whose defaults are the television's. No style
- * carries a colour, for the same reason the television's does not. The same figures, as the type
- * the stock Material components read, are [TmTouchTypography] in `:ui`; keep the two in step.
+ * Read straight from [TmTouchTypography] in `:ui` rather than written out a second time, so the
+ * phone's theme and the shared scale are the same figures by construction and cannot drift. The
+ * roles here belong to `androidx.tv.material3.Typography`, whose defaults are the television's.
+ * No style carries a colour, for the same reason the television's does not.
  */
 private val phoneTypography = Typography(
     displaySmall = TmTouchTypography.displaySmall,
-    headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 40.sp),
-    headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 36.sp),
-    headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp),
-    titleLarge = TextStyle(fontSize = 22.sp, lineHeight = 28.sp),
-    titleMedium = TextStyle(fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium),
-    titleSmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
-    bodySmall = TextStyle(fontSize = 12.sp, lineHeight = 16.sp),
-    labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
-    labelMedium = TextStyle(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
-    labelSmall = TextStyle(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
+    headlineLarge = TmTouchTypography.headlineLarge,
+    headlineMedium = TmTouchTypography.headlineMedium,
+    headlineSmall = TmTouchTypography.headlineSmall,
+    titleLarge = TmTouchTypography.titleLarge,
+    titleMedium = TmTouchTypography.titleMedium,
+    titleSmall = TmTouchTypography.titleSmall,
+    bodyLarge = TmTouchTypography.bodyLarge,
+    bodyMedium = TmTouchTypography.bodyMedium,
+    bodySmall = TmTouchTypography.bodySmall,
+    labelLarge = TmTouchTypography.labelLarge,
+    labelMedium = TmTouchTypography.labelMedium,
+    labelSmall = TmTouchTypography.labelSmall,
 )
 
 /**
@@ -219,12 +235,15 @@ fun TMPlayerTheme(content: @Composable () -> Unit) {
     val black = pureBlackGround(choice, pureBlack, systemDark = systemDark || !touch)
     val accent by settings.accent.collectAsState(initial = Accent.Default)
     // The viewer's own colour, the typeface and high contrast (Appearance, REELBOX-PARITY).
+    // Default is Inter (see InterFontFamily): the System choice means the system's own face in
+    // the shared theme, and here it means Inter, so the app is set in Inter unless the viewer
+    // picked Serif or Typewriter.
     val customAccent by settings.customAccent.collectAsState(initial = null)
     val typeface by settings.typeface.collectAsState(initial = com.tmplayer.data.AppTypeface.Default)
     val highContrast by settings.highContrast.collectAsState(initial = false)
     // The television's focus ring with its contrasting outer line (T8); a phone has no such switch.
     val focusContrast by settings.highContrastFocus.collectAsState(initial = false)
-    val family = typeface.family()
+    val family = typeface.family() ?: InterFontFamily
     // A picked accent washes in over a moment rather than snapping (animateAccentRoles).
     val scheme = animateAccentRoles(
         (if (touch) phoneScheme(dark, dynamic, black, accent) else TmSchemes.of(dark, black, accent))

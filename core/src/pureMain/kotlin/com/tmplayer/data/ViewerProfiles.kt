@@ -48,7 +48,7 @@ object ViewerProfiles {
         0xFF43A047L,
         0xFFFB8C00L,
         0xFF8E24AAL,
-        0xFFE53935L,
+        0xFFFA2D48L,
         0xFF00897BL,
     )
 

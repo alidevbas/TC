@@ -106,6 +106,12 @@ that carries libVLC links its corresponding source archive from its notes, as fo
 - Android desugared library (`desugar_jdk_libs_nio`) 2.1.5, which brings newer Java APIs to
   Android 6 and 7: GNU General Public License version 2 with the Classpath Exception:
   <https://github.com/google/desugar_jdk_libs>
+- Haze 1.3.1 (the frosted glass over the phone's top and bottom bars): Apache License 2.0:
+  <https://github.com/chrisbanes/haze>
+- AndroidX Palette 1.0.0 (the poster palette behind the Details screen's artwork tint): Apache
+  License 2.0: <https://github.com/androidx/androidx>
+- Inter 4.1 (the app's typeface, bundled as static TTFs in `app/src/main/res/font/`): SIL Open
+  Font License 1.1: <https://github.com/rsms/inter>
 
 ## Desktop (Windows, Linux and macOS)
 

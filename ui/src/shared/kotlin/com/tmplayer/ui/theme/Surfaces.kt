@@ -39,8 +39,9 @@ object Floating {
     /** Dialogs, sheets and the television's centred menus. */
     val DialogShape: Shape = RoundedCornerShape(Corner.ExtraLarge)
 
-    /** A sheet pinned to the bottom of a phone: rounded where it meets the screen above it. */
-    val SheetShape: Shape = RoundedCornerShape(topStart = Corner.ExtraLarge, topEnd = Corner.ExtraLarge)
+    /** A sheet pinned to the bottom of a phone: rounded where it meets the screen above it, 12dp,
+     * the BitChord sheet radius. */
+    val SheetShape: Shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)
 
     /** A menu hanging off a pointer or a button: Material's own menu corner. */
     val MenuShape: Shape = RoundedCornerShape(Corner.ExtraSmall)

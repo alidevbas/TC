@@ -403,6 +403,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
 
+    // Frosted glass (BitChord style) for the phone's top and bottom bars.
+    implementation(libs.haze)
+    implementation(libs.haze.materials)
+
     // Telegram: prebuilt TDLib 1.8.61 with a typed coroutine API and native libs for every ABI
     implementation(libs.tdl.coroutines)
     implementation(libs.zxing.core)

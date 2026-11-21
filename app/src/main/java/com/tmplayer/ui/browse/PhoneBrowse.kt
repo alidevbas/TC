@@ -43,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -66,7 +67,10 @@ import com.tmplayer.ui.components.rememberVoiceSearch
 import com.tmplayer.ui.i18n.LocalStrings
 import com.tmplayer.ui.theme.Motion
 import com.tmplayer.ui.theme.Tone
+import com.tmplayer.ui.theme.hazeBar
 import com.tmplayer.ui.theme.rememberReducedMotion
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
@@ -456,6 +460,9 @@ internal fun PhonePageFrame(
     val s = LocalStrings.current
     val pinned = section.onChatsPage
     val scrollBehavior = if (pinned) TopAppBarDefaults.pinnedScrollBehavior() else TopAppBarDefaults.enterAlwaysScrollBehavior()
+    // The frosted-glass state the top bar blurs with: the page marks its content as the source
+    // and the bar blurs what scrolls under it.
+    val hazeState = remember { HazeState() }
     Scaffold(
         // Home has no top bar to collapse: the behaviour's limit is never measured there, so it
         // would take every drag for itself and the page would not scroll.
@@ -467,11 +474,21 @@ internal fun PhonePageFrame(
                 // From the start, in the same bar and type as Settings' title.
                 // Choose chats at its end: add or remove chats in one tap from the list they fill.
                 TopAppBar(
+                    modifier = Modifier.hazeBar(hazeState),
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
                     title = { Text(s.browseTabChats, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     actions = { com.tmplayer.ui.components.ChooseChatsButton(labelled = true) },
                 )
             } else {
                 TopAppBar(
+                    modifier = Modifier.hazeBar(hazeState),
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent,
+                        scrolledContainerColor = Color.Transparent,
+                    ),
                     scrollBehavior = scrollBehavior,
                     title = { Text(section.heading, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 )
@@ -492,7 +509,7 @@ internal fun PhonePageFrame(
         val under = if (section.isHome) padding.calculateTopPadding() else 0.dp
         // The page's count under the title, where a phone's app bar puts a subtitle.
         androidx.compose.runtime.CompositionLocalProvider(LocalUnderStatusBar provides under) {
-        Column(Modifier.fillMaxSize().padding(framePadding)) {
+        Column(Modifier.fillMaxSize().padding(framePadding).hazeSource(hazeState)) {
             if (count > 0) {
                 Text(
                     countLabel(section, count),

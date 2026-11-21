@@ -178,6 +178,8 @@ kotlin {
                 api(libs.androidx.compose.material3)
                 implementation(libs.androidx.activity.compose)
                 implementation(libs.zxing.core)
+                // The poster palette behind the Details screen's artwork tint.
+                implementation(libs.androidx.palette.ktx)
             }
         }
         jvmMain {
