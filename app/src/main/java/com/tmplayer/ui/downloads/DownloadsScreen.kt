@@ -65,7 +65,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -1179,20 +1178,9 @@ fun DownloadsScreen(
             }
         }
     }
-    // The phone's tab row, pinned to the top of the list: the two pages read as one screen
-    // with two views, the way Cinemana's Downloads does.
-    val phoneTabs: LazyListScope.() -> Unit = {
-        stickyHeader(key = "tabs") {
-            PhoneTabRow(
-                selected = phoneTab,
-                onSelect = { phoneTab = it },
-            )
-        }
-    }
     // The flat list: the storage card, what is downloading, then every finished video one
     // row after another.
     val phoneDownloadsBody: LazyListScope.() -> Unit = {
-        phoneTabs()
         item(key = "storage") { storageCard() }
         // Only while something is on its way: a Downloading heading over nothing is a section to
         // read past on every visit.
@@ -1252,7 +1240,6 @@ fun DownloadsScreen(
     }
     // The collections: the same videos grouped by show, with the show's heading over its own.
     val phoneCollectionsBody: LazyListScope.() -> Unit = {
-        phoneTabs()
         shelf.forEach { entry ->
             when (entry) {
                 is com.tmplayer.data.DownloadShelf.Entry.Single -> {
@@ -1303,9 +1290,8 @@ fun DownloadsScreen(
     if (usesFloatingChrome()) {
         PhoneDownloads(
             title = L.downloadsTitle,
-            tab = tab,
-            tabLabel = tabLabel,
-            onTab = { tab = it },
+            phoneTab = phoneTab,
+            onPhoneTab = { phoneTab = it },
             picking = picking,
             chosenCount = chosen.size,
             canSelect = everything.isNotEmpty(),
@@ -1417,6 +1403,10 @@ fun DownloadsScreen(
         ) { padding ->
             // A tablet: the phone's one page, under Material's bar.
             Column(Modifier.fillMaxSize().padding(padding)) {
+                PhoneTabRow(
+                    selected = phoneTab,
+                    onSelect = { phoneTab = it },
+                )
                 Box(Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
@@ -2404,11 +2394,11 @@ private fun androidx.compose.foundation.layout.RowScope.PhoneTabPill(
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun PhoneDownloads(
     title: String,
-    tab: Int,
-    tabLabel: (Int) -> String,
-    onTab: (Int) -> Unit,
+    phoneTab: Int,
+    onPhoneTab: (Int) -> Unit,
     picking: Boolean,
     chosenCount: Int,
     canSelect: Boolean,
@@ -2445,8 +2435,7 @@ private fun PhoneDownloads(
 
     val compact = rememberCompactChrome()
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // The list's end clears whatever floats over it: the selection's bar, the tabs, or the
-    // sticky bar standing in for it.
+    // The list's end clears whatever floats over it: the selection's bar, or the tabs.
     // The pill of this page's buttons is counted here too, not only read from
     // LocalBottomChrome, so the last card's Delete and an active card's Pause and Cancel come out
     // from under them at the list's end even on a frame where the host has not yet heard this
@@ -2470,8 +2459,13 @@ private fun PhoneDownloads(
             // The list runs to the foot of the window, under the bars that float over it.
             contentWindowInsets = WindowInsets.statusBars,
         ) { padding ->
-            // One page, no tabs: the sections follow one another down the list.
+            // The two pages read as one screen with two views, the way Cinemana's Downloads
+            // does: the tab row stays fixed above the list while the rows scroll under it.
             Column(Modifier.fillMaxSize().padding(padding)) {
+                PhoneTabRow(
+                    selected = phoneTab,
+                    onSelect = onPhoneTab,
+                )
                 Box(Modifier.fillMaxSize()) {
                     LazyColumn(
                         state = listState,
