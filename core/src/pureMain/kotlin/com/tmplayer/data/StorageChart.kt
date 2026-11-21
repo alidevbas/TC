@@ -140,6 +140,20 @@ object StorageChart {
         val d = ((degrees % 360f) + 360f) % 360f
         return slices.firstOrNull { d >= it.startDeg && d < it.endDeg } ?: slices.lastOrNull()?.takeIf { d >= it.startDeg }
     }
+
+    /**
+     * How much a storage figure that counts files at their full size overcounts them.
+     *
+     * TDLib's storage figure counts a half-downloaded file at its full size, so a video with
+     * 43 MB of 1.06 GB on disk counts as 1.06 GB, and the panel says the app uses a gigabyte
+     * more than the disk holds. Each pair is one file's full size beside what is really on
+     * disk. A finished file, a missing one and a zero-sized one overcount by nothing, and a
+     * downloaded figure past its full size is a stale record, not a negative.
+     */
+    fun partialOvercount(parts: List<Pair<Long, Long>>): Long =
+        parts.sumOf { (full, downloaded) ->
+            if (full <= 0 || downloaded <= 0 || downloaded >= full) 0L else full - downloaded
+        }
 }
 
 /**

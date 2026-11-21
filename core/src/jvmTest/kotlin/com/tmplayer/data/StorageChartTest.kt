@@ -88,6 +88,42 @@ class StorageChartTest {
     fun `nothing measured is nothing drawn`() {
         assertTrue(StorageChart.slices(figures(total = 0, free = 0)).isEmpty())
     }
+
+    @Test
+    fun `a half-downloaded video overcounts by what is still missing`() {
+        // The screenshot case: 43.2 MB of a 1.06 GB video on disk counts as the whole 1.06 GB.
+        val full = 1060L * mb
+        val downloaded = 43200L * 1024
+        assertEquals(full - downloaded, StorageChart.partialOvercount(listOf(full to downloaded)))
+    }
+
+    @Test
+    fun `a finished file, a missing file and a zero-sized file overcount by nothing`() {
+        assertEquals(
+            0L,
+            StorageChart.partialOvercount(
+                listOf(
+                    100L * mb to 100L * mb,
+                    100L * mb to 0L,
+                    0L to 0L,
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `several half-downloaded files add their missing parts, and a stale record is not negative`() {
+        assertEquals(
+            500L * mb + 200L * mb,
+            StorageChart.partialOvercount(
+                listOf(
+                    600L * mb to 100L * mb,
+                    500L * mb to 300L * mb,
+                    100L * mb to 150L * mb,
+                ),
+            ),
+        )
+    }
 }
 
 class FreeUpSpaceTest {

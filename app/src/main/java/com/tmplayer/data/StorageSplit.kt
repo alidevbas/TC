@@ -24,7 +24,7 @@ data class StorageSplit(
     val cachedCount: Int,
     /** Thumbnails, previews, the database: everything that is not a video. */
     val otherBytes: Long,
-    /** What TDLib says the whole of it comes to, which is the figure the device agrees with. */
+    /** What the app holds altogether, counted in downloaded bytes: a half-downloaded file counts for what is on disk, not its full size. */
     val totalBytes: Long,
     /**
      * The video files on the disk that no record names, counted in [cachedBytes]: listed on their
@@ -69,6 +69,8 @@ data class StorageSplit(
             val settings = SettingsStore(context)
             // TDLib's figure is its own files directory: the cache, the pictures, and the downloads
             // from before they had a folder. The Downloads folder is beside it and measured apart.
+            // The figure counts a half-downloaded file at its full size, so it is corrected below
+            // ([realTotal]) before anything is derived from it.
             val total = runCatching { Td.storageUsedBytes() }.getOrDefault(0L)
             val history = runCatching { settings.downloadHistory.first() }.getOrDefault(emptyList())
             val indexedBytes = LocalDownloads.indexedBytes(settings)
@@ -106,11 +108,13 @@ data class StorageSplit(
             val cachedBytesEach = cachedNow.map { (_, id) ->
                 async { runCatching { Td.localDownloadedBytes(id) }.getOrDefault(0L) }
             }
-            val legacyDownloads = keptBytes.awaitAll().sumOf { it.coerceAtLeast(0L) }
+            val keptDownloaded = keptBytes.awaitAll()
+            val legacyDownloads = keptDownloaded.sumOf { it.coerceAtLeast(0L) }
             val downloads = legacyDownloads + indexedBytes
             var cached = 0L
             var count = 0
-            for ((index, held) in cachedBytesEach.awaitAll().withIndex()) {
+            val cachedDownloaded = cachedBytesEach.awaitAll()
+            for ((index, held) in cachedDownloaded.withIndex()) {
                 if (held <= 0) continue
                 // A recently played video being saved to Downloads is counted there, once.
                 if (cachedNow[index].second in unfinishedIds) continue
@@ -148,14 +152,31 @@ data class StorageSplit(
             val unfinishedBytes = unfinished.sumOf { it.downloadedBytes }
             val posters = runCatching { com.tmplayer.online.OnlineMetadata.current?.imageBytes() ?: 0L }.getOrDefault(0L)
 
+            // TDLib's figure counts a half-downloaded file at its full size: a video with 43 MB
+            // of 1.06 GB on disk counts as 1.06 GB, so the panel said the app uses a gigabyte
+            // more than the disk holds. Each known partial file gives back what is still
+            // missing, counted once, in the same bucket its downloaded bytes sit in: a cached
+            // video being saved to Downloads is counted with the unfinished download, not here.
+            // A stray partial file (one no record names, measured by its length) still
+            // overcounts in both its slice and this total, so the two stay consistent; only a
+            // walk of real blocks would tell its downloaded part, which is a later pass.
+            val phantom = StorageChart.partialOvercount(
+                keptNow.mapIndexed { index, (record, _) -> record.sizeBytes to keptDownloaded[index] } +
+                    cachedNow.mapIndexedNotNull { index, (record, id) ->
+                        if (id in unfinishedIds) null else record.sizeBytes to cachedDownloaded[index]
+                    } +
+                    unfinished.map { it.totalBytes to it.downloadedBytes },
+            )
+            val realTotal = (total - phantom).coerceAtLeast(0L)
+
             StorageSplit(
                 downloadBytes = downloads,
                 cachedBytes = cached,
                 cachedCount = count,
                 // The remainder, floored: TDLib's total and a walk of the disk are taken a moment
                 // apart, and a negative band is worse than a missing one.
-                otherBytes = (total - legacyDownloads - cached - unfinishedBytes).coerceAtLeast(0L),
-                totalBytes = maxOf(total, legacyDownloads + cached + unfinishedBytes) + indexedBytes + posters,
+                otherBytes = (realTotal - legacyDownloads - cached - unfinishedBytes).coerceAtLeast(0L),
+                totalBytes = maxOf(realTotal, legacyDownloads + cached + unfinishedBytes) + indexedBytes + posters,
                 strays = strays,
                 unfinishedBytes = unfinishedBytes,
                 unfinishedCount = unfinished.size,
