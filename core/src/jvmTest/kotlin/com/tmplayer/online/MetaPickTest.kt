@@ -72,6 +72,26 @@ class MetaPickTest {
     }
 
     @Test
+    fun aLoneResultIsTakenOnMostOfItsWords() {
+        // A year off by more than one: the strict check refuses, the lone result does not.
+        val dated = of("Night Lantern (2020) 720p.mkv")
+        assertEquals("only", MetaPick.best(dated, listOf(candidate("only", "Night Lantern", 2018)), show = false)?.id)
+        // No year at all: the exact words still take it.
+        val plain = of("Night Lantern 1080p.mkv")
+        assertNull(plain.year)
+        assertEquals("only", MetaPick.best(plain, listOf(candidate("only", "Night Lantern", 2022)), show = false)?.id)
+        // A lone result that shares almost no words is still refused.
+        assertNull(MetaPick.best(plain, listOf(candidate("x", "Coastal Walks", 2023)), show = false))
+    }
+
+    @Test
+    fun aYearOffByMoreThanOneIsStillRefusedWhenSeveralResultsComeBack() {
+        val q = of("Night Lantern (2020) 720p.mkv")
+        val list = listOf(candidate("old", "Night Lantern", 2018), candidate("other", "Harbour Notes", 2020))
+        assertNull(MetaPick.best(q, list, show = false))
+    }
+
+    @Test
     fun nothingThatFailsTheTitleCheckIsPicked() {
         val q = of("Coast walk day 2 2023.mp4")
         assertNull(MetaPick.best(q, listOf(candidate("x", "Coastal Walks", 2023)), show = false))

@@ -58,8 +58,8 @@ class HomeLayoutTest {
         assertEquals(listOf("continue", "recent"), build(HomeLayout(starredRows = false)).map { it.key })
         // Recently added and the carousel both off: no Recently added at all.
         assertEquals(listOf("continue", "chat-1", "chat-2"), build(HomeLayout(recentlyAdded = false, carousel = false)).map { it.key })
-        assertTrue(build(HomeLayout(false, false, false, false)).isEmpty())
-        assertTrue(HomeLayout(false, false, false, false).allOff)
+        assertTrue(build(HomeLayout(false, false, false, false, emptyList(), false, false)).isEmpty())
+        assertTrue(HomeLayout(false, false, false, false, emptyList(), false, false).allOff)
     }
 
     @Test

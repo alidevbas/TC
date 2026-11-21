@@ -106,6 +106,8 @@ private val HOME_CAROUSEL = booleanPreferencesKey("home_carousel")
 private val HOME_CONTINUE = booleanPreferencesKey("home_continue")
 private val HOME_RECENT = booleanPreferencesKey("home_recent")
 private val HOME_STARRED_ROWS = booleanPreferencesKey("home_starred_rows")
+private val HOME_MOVIES = booleanPreferencesKey("home_movies")
+private val HOME_SERIES = booleanPreferencesKey("home_series")
 private val HOME_ORDER = stringPreferencesKey("home_order") // HomeOrder: row keys, comma separated
 private val CRASH_REPORTS = booleanPreferencesKey("crash_reports")
 private val DETAILED_LOGS = booleanPreferencesKey("detailed_logs")
@@ -1581,6 +1583,8 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
             recentlyAdded = it[HOME_RECENT],
             starredRows = it[HOME_STARRED_ROWS],
             order = it[HOME_ORDER],
+            movies = it[HOME_MOVIES],
+            series = it[HOME_SERIES],
         )
     }
 
@@ -1606,6 +1610,14 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
 
     suspend fun setHomeStarredRows(value: Boolean) {
         prefs.edit { it[HOME_STARRED_ROWS] = value }
+    }
+
+    suspend fun setHomeMovies(value: Boolean) {
+        prefs.edit { it[HOME_MOVIES] = value }
+    }
+
+    suspend fun setHomeSeries(value: Boolean) {
+        prefs.edit { it[HOME_SERIES] = value }
     }
 
     // ---- the support window ----------------------------------------------------------------

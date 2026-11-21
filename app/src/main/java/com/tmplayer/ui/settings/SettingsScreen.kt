@@ -924,6 +924,24 @@ fun SettingsScreen(
                         onToggle = { scope.launch { settings.setHomeContinue(!homeLayout.continueWatching) } },
                     )
                 }
+                item(key = "home_movies") {
+                    ToggleRow(
+                        title = s.settingsHomeMovies,
+                        subtitle = if (homeLayout.movies) s.settingsHomeMoviesOn else s.settingsHomeMoviesOff,
+                        icon = TmIcons.Trailer,
+                        checked = homeLayout.movies,
+                        onToggle = { scope.launch { settings.setHomeMovies(!homeLayout.movies) } },
+                    )
+                }
+                item(key = "home_series") {
+                    ToggleRow(
+                        title = s.settingsHomeSeries,
+                        subtitle = if (homeLayout.series) s.settingsHomeSeriesOn else s.settingsHomeSeriesOff,
+                        icon = TmIcons.Tv,
+                        checked = homeLayout.series,
+                        onToggle = { scope.launch { settings.setHomeSeries(!homeLayout.series) } },
+                    )
+                }
                 item(key = "home_recent") {
                     ToggleRow(
                         title = s.settingsHomeRecent,

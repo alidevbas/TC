@@ -172,6 +172,12 @@ data class MetaInfo(
      * year to agree with.
      */
     val linked: Boolean = false,
+    /**
+     * True when the provider's search returned exactly one title close to the file's
+     * ([OnlineMetadata]): there is no other title it could be, so the title alone backs the
+     * match ([MetaConfidence]).
+     */
+    val singleMatch: Boolean = false,
 ) {
     /** The best picture for a 16:9 tile: the episode's own still, the show's backdrop, its poster. */
     val wideUrl: String? get() = episode?.stillUrl ?: backdropUrl
@@ -188,6 +194,7 @@ data class MetaInfo(
         .put("language", language)
         .apply { if (aliases.isNotEmpty()) put("aliases", com.tmplayer.json.JSONArray(aliases)) }
         .apply { if (linked) put("linked", true) }
+        .apply { if (singleMatch) put("singleMatch", true) }
         .apply {
             episode?.let {
                 put(
@@ -211,6 +218,7 @@ data class MetaInfo(
                 backdropUrl = json.optString("backdrop").ifBlank { null },
                 language = json.optString("language", "en"),
                 linked = json.optBoolean("linked", false),
+                singleMatch = json.optBoolean("singleMatch", false),
                 aliases = json.optJSONArray("aliases")?.let { list -> (0 until minOf(list.length(), 16)).map { list.optString(it) }.filter { it.isNotBlank() } }.orEmpty(),
                 episode = json.optJSONObject("episode")?.let {
                     MetaEpisode(
@@ -297,11 +305,18 @@ object MetaMatch {
  */
 object MetaPick {
 
-    fun best(query: MetaQuery, candidates: List<MetaCandidate>, show: Boolean): MetaCandidate? =
-        candidates.withIndex()
+    fun best(query: MetaQuery, candidates: List<MetaCandidate>, show: Boolean): MetaCandidate? {
+        val strict = candidates.withIndex()
             .filter { MetaMatch.accepts(query.title, query.year, it.value.names, it.value.year, show) }
-            .maxWithOrNull(compareBy<IndexedValue<MetaCandidate>> { score(query, it.value) }.thenByDescending { it.index })
-            ?.value
+        strict.maxWithOrNull(compareBy<IndexedValue<MetaCandidate>> { score(query, it.value) }.thenByDescending { it.index })
+            ?.let { return it.value }
+        // A search that returns exactly one title is unambiguous: TMDB itself found nothing else
+        // by that name, so most of its words matching is enough even with no year to agree with,
+        // or a year off by more than one. Several results keep the strict check above.
+        val only = candidates.singleOrNull() ?: return null
+        val overlap = only.names.filter { it.isNotBlank() }.maxOfOrNull { MetaMatch.overlap(query.title, it) } ?: 0.0
+        return if (overlap >= SINGLE_OVERLAP) only else null
+    }
 
     /** Higher is closer. The weights keep the order above: words, then year, then language. */
     fun score(query: MetaQuery, candidate: MetaCandidate): Int {
@@ -322,6 +337,9 @@ object MetaPick {
     private const val SAME_YEAR = 4
     private const val NEAR_YEAR = 1
     private const val LANGUAGE = 2
+
+    /** Share of words a lone search result must share with the title to be taken. */
+    private const val SINGLE_OVERLAP = 0.6
 }
 
 /** What is known of a title's logo: its address, or null for a title that has none. */

@@ -140,8 +140,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.draw.shadow
-import com.tmplayer.ui.theme.floatingBorder
-import com.tmplayer.ui.theme.FloatingTone
 import com.tmplayer.ui.components.LocalBottomChrome
 import com.tmplayer.ui.components.StickyActionBar
 import com.tmplayer.ui.components.rememberCompactChrome
@@ -197,6 +195,8 @@ import com.tmplayer.ui.theme.Caution
 import com.tmplayer.ui.theme.Corner
 import com.tmplayer.ui.theme.Focus
 import com.tmplayer.ui.theme.Tone
+import com.tmplayer.ui.theme.Glass
+import com.tmplayer.ui.theme.glassSurface
 import com.tmplayer.ui.theme.Tv
 import com.tmplayer.ui.theme.focusRing
 import com.tmplayer.ui.theme.focusDrawn
@@ -1383,9 +1383,7 @@ internal fun TouchMediaScaffold(
                 .padding(start = FloatingChrome.Inset + FloatingChrome.Button + 8.dp, top = 10.dp, end = FloatingChrome.Inset)
                 .height(FloatingChrome.Button)
                 .shadow(FloatingChrome.Shadow, CircleShape)
-                .clip(CircleShape)
-                .background(FloatingTone.menu)
-                .border(floatingBorder(), CircleShape)
+                .glassSurface(Glass.fillSoft, CircleShape)
                 // The name is the way to the chat's info: its picture, username and description.
                 .then(if (onChatInfo != null) Modifier.clickable(onClickLabel = LocalStrings.current.chatsInfoAbout, onClick = onChatInfo) else Modifier)
                 // The 36 dp picture 4 dp clear of the 44 dp pill all round its end.

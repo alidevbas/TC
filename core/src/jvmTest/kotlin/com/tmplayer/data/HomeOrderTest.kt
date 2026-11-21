@@ -47,7 +47,7 @@ class HomeOrderTest {
     fun `an unstarred chat drops out of the order Settings lists`() {
         val stored = listOf("chat-3", "chat-2", "continue", "recent", "chat-1")
         val listed = HomeOrder.editorRows(listOf(chat(1), chat(3)), stored).map { it.key }
-        assertEquals(listOf("chat-3", "continue", "recent", "chat-1"), listed)
+        assertEquals(listOf("chat-3", "continue", "movies", "series", "recent", "chat-1"), listed)
     }
 
     @Test
@@ -62,8 +62,33 @@ class HomeOrderTest {
     @Test
     fun `Settings lists the rows Home can draw with the chats' titles`() {
         val listed = HomeOrder.editorRows(listOf(chat(1), chat(2)), emptyList())
-        assertEquals(listOf("continue", "recent", "chat-1", "chat-2"), listed.map { it.key })
-        assertEquals(listOf(null, null, "Chat 1", "Chat 2"), listed.map { it.chatTitle })
+        assertEquals(listOf("continue", "movies", "series", "recent", "chat-1", "chat-2"), listed.map { it.key })
+        assertEquals(listOf(null, null, null, null, "Chat 1", "Chat 2"), listed.map { it.chatTitle })
+    }
+
+    @Test
+    fun `the shelves sit between Continue and Recently added by default, and a stored order moves them`() {
+        val listed = HomeOrder.editorRows(emptyList(), emptyList()).map { it.key }
+        assertEquals(listOf("continue", "movies", "series", "recent"), listed)
+        val defaults = listOf("continue", "movies", "series", "recent", "chat-1")
+        assertEquals(
+            listOf("series", "continue", "recent", "movies", "chat-1"),
+            HomeOrder.arrange(defaults, listOf("series", "continue", "recent", "movies", "chat-1")),
+        )
+        // A shelf a stored order never heard of stays after its default neighbour above.
+        assertEquals(
+            listOf("continue", "movies", "series", "recent", "chat-1"),
+            HomeOrder.arrange(defaults, listOf("continue", "recent", "chat-1")),
+        )
+    }
+
+    @Test
+    fun `the shelves are on by default and their switches turn them off`() {
+        assertEquals(HomeLayout(), HomeLayout.of(null, null, null, null))
+        assertTrue(HomeLayout.of(null, null, null, null).movies)
+        assertTrue(HomeLayout.of(null, null, null, null).series)
+        val off = HomeLayout.of(null, null, null, null, null, movies = false, series = false)
+        assertEquals(HomeLayout(movies = false, series = false), off)
     }
 
     @Test

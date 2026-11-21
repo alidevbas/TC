@@ -79,6 +79,7 @@ import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
+import com.tmplayer.data.HomeOrder
 import com.tmplayer.data.HomeRow
 import com.tmplayer.data.HomeRows
 import com.tmplayer.data.HomeSection
@@ -131,6 +132,21 @@ import androidx.compose.ui.draw.drawBehind
  * was left on. Home opens on the first tile. A row that leaves videos out offers "See all" on its
  * heading.
  */
+
+/** One block of Home in the order Settings gave it: a row, or one of the Movies/Series shelves. */
+private sealed interface HomeBlock {
+    val key: String
+    data class Row(val row: HomeRow) : HomeBlock {
+        override val key: String get() = row.key
+    }
+    data object Movies : HomeBlock {
+        override val key: String get() = HomeOrder.MOVIES
+    }
+    data object Series : HomeBlock {
+        override val key: String get() = HomeOrder.SERIES
+    }
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun HomePane(
@@ -156,6 +172,12 @@ internal fun HomePane(
     carouselOn: Boolean = true,
     /** Every row of Home off in Settings ([com.tmplayer.data.HomeLayout.allOff]): a card says so, with the way back. */
     allOff: Boolean = false,
+    /** False when Settings turned the Movies shelf off. */
+    moviesOn: Boolean = true,
+    /** False when Settings turned the Series shelf off. */
+    seriesOn: Boolean = true,
+    /** The order Settings gave Home's blocks ([com.tmplayer.data.HomeOrder]); empty is Home's own order. */
+    homeOrder: List<String> = emptyList(),
     /** Settings, on its Home page: from the all-off card and from Recently added's "no chosen chats" line. */
     onOpenHomeSettings: () -> Unit = {},
     /** False while the rows have not been built from an answer yet ([HomeViewModel.rowsSettled]). */
@@ -301,11 +323,22 @@ internal fun HomePane(
     // rows, each card once, shown when no chat is picked (a pick already narrows the rows).
     val moviesShelf = remember(listed) { HomeSection.Movies.collect(listed) }
     val seriesShelf = remember(listed) { HomeSection.Series.collect(listed) }
-    // Home's fixed order: Continue watching, then the Movies and Series shelves, then
-    // Recently added, then the rest (Watch later, lists, chats, new episodes).
-    val continueRows = chatted.filterIsInstance<HomeRow.Continue>()
-    val recentRows = chatted.filterIsInstance<HomeRow.Recent>()
-    val restRows = chatted.filter { it !is HomeRow.Continue && it !is HomeRow.Recent }
+    // Home's blocks in the order Settings gave them ([HomeOrder]): Continue watching's rows,
+    // the Movies and Series shelves, Recently added's rows, then the rest (Watch later, lists,
+    // chats, new episodes). A shelf is hidden by its switch, a row by its own; a picked chat
+    // hides the shelves outright, since it already narrows the rows.
+    val homeBlocks = remember(chatted, moviesShelf, seriesShelf, moviesOn, seriesOn, homeOrder, pickedChat) {
+        val defaults = buildList {
+            chatted.filterIsInstance<HomeRow.Continue>().forEach { add(HomeBlock.Row(it)) }
+            if (pickedChat == -1L && moviesOn && moviesShelf.isNotEmpty()) add(HomeBlock.Movies)
+            if (pickedChat == -1L && seriesOn && seriesShelf.isNotEmpty()) add(HomeBlock.Series)
+            chatted.filterIsInstance<HomeRow.Recent>().forEach { add(HomeBlock.Row(it)) }
+            chatted.filter { it !is HomeRow.Continue && it !is HomeRow.Recent }.forEach { add(HomeBlock.Row(it)) }
+        }
+        val byKey = defaults.associateBy { it.key }
+        HomeOrder.arrange(defaults.map { it.key }, homeOrder).mapNotNull { byKey[it] }
+    }
+    val firstRow = homeBlocks.filterIsInstance<HomeBlock.Row>().firstOrNull()?.row
     val first = remember { FocusRequester() }
     // The TV banner's Details button and which of its buttons the remote was last on, held here
     // so the place survives the banner scrolling out of the list and coming back.
@@ -686,7 +719,7 @@ internal fun HomePane(
                     // Asked for whenever the row comes on screen: the model fetches it the first
                     // time, and again only when a refresh passed it by (HomeViewModel.request).
                     LaunchedEffect(row.key) { onRowShown(row) }
-                    val isFirst = row === chatted.first()
+                    val isFirst = row === firstRow
                     val title = homeRowTitle(row, s)
                     // Only a row that leaves something out offers the rest of it.
                     val seeAll: (() -> Unit)? = when (row) {
@@ -841,20 +874,16 @@ internal fun HomePane(
                         }
                     }
                 }
-                items(continueRows, key = { it.key }, contentType = { it::class }) { row -> rowEntry(row) }
-                // TC's Movies and Series shelves, between Continue watching and Recently added,
-                // when no chat is picked.
-                if (pickedChat == -1L) {
-                    if (moviesShelf.isNotEmpty()) {
-                        item(key = SHELF_MOVIES_KEY, contentType = SHELF_MOVIES_KEY) {
+                for (block in homeBlocks) {
+                    when (block) {
+                        is HomeBlock.Row -> item(key = block.row.key, contentType = block.row::class) { rowEntry(block.row) }
+                        HomeBlock.Movies -> item(key = SHELF_MOVIES_KEY, contentType = SHELF_MOVIES_KEY) {
                             Column {
                                 RowHeading(s.homeSectionMovies, start = start, end = end, seeAll = null)
                                 ShelfRows(moviesShelf, watch, touch, false, first, chatTitle, onPlay, onHoldMedia, start, end, Modifier, null) { opened.open(it) }
                             }
                         }
-                    }
-                    if (seriesShelf.isNotEmpty()) {
-                        item(key = SHELF_SERIES_KEY, contentType = SHELF_SERIES_KEY) {
+                        HomeBlock.Series -> item(key = SHELF_SERIES_KEY, contentType = SHELF_SERIES_KEY) {
                             Column {
                                 RowHeading(s.homeSectionSeries, start = start, end = end, seeAll = null)
                                 ShelfRows(seriesShelf, watch, touch, false, first, chatTitle, onPlay, onHoldMedia, start, end, Modifier, null) { opened.open(it) }
@@ -862,8 +891,6 @@ internal fun HomePane(
                         }
                     }
                 }
-                items(recentRows, key = { it.key }, contentType = { it::class }) { row -> rowEntry(row) }
-                items(restRows, key = { it.key }, contentType = { it::class }) { row -> rowEntry(row) }
                 // Asked once, last: "Keep my place on all my devices?" (FQ12). Counted as shown when
                 // its item comes into the list, so it is one showing and never again.
                 if (keepPlace?.visible == true) {

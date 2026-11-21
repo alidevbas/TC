@@ -3,7 +3,8 @@ package com.tmplayer.data
 /**
  * The order of Home's rows, as the viewer arranged it in Settings, Home (EG-F7, EG-F23, EG-F27).
  * A row is named by its [HomeRow.key] ("continue", "recent", "watch-later", "new-episodes",
- * "chat-<id>", "list-<id>" for a named list), and the order is the list of those keys, stored as one text setting
+ * "chat-<id>", "list-<id>" for a named list), and the Movies and Series shelves by "movies" and
+ * "series". The order is the list of those keys, stored as one text setting
  * (`home_order`, comma separated). The one list serves Home on every platform and Settings' own
  * list of rows.
  *
@@ -18,6 +19,8 @@ package com.tmplayer.data
 object HomeOrder {
 
     const val CONTINUE = "continue"
+    const val MOVIES = "movies"
+    const val SERIES = "series"
     const val RECENT = "recent"
     const val WATCH_LATER = "watch-later"
     const val NEW_EPISODES = "new-episodes"
@@ -108,14 +111,17 @@ object HomeOrder {
     }
 
     /**
-     * What Settings lists: the rows Home can draw, in the order Home draws them. Continue watching
-     * and Recently added, then a row for each starred chat in the chat list's order
-     * ([HomeRows.favouriteChats]); Watch later and New episodes are on the History page, not Home
-     * (Home fills itself, [HomeRows]). Each [Entry]'s [Entry.chatTitle] is set for a chat's row only.
+     * What Settings lists: the rows Home can draw, in the order Home draws them. Continue watching,
+     * the Movies and Series shelves, and Recently added, then a row for each starred chat in the
+     * chat list's order ([HomeRows.favouriteChats]); Watch later and New episodes are on the
+     * History page, not Home (Home fills itself, [HomeRows]). Each [Entry]'s [Entry.chatTitle] is
+     * set for a chat's row only.
      */
     fun editorRows(starred: List<ChatSummary>, stored: List<String>, lists: List<ListInfo> = emptyList()): List<Entry> {
         val defaults = buildList {
             add(Entry(CONTINUE))
+            add(Entry(MOVIES))
+            add(Entry(SERIES))
             add(Entry(RECENT))
             starred.distinctBy { it.id }.forEach { add(Entry(chatKey(it.id), it.title)) }
             // The named lists on Home (HX43), after the chats, as Home builds them.

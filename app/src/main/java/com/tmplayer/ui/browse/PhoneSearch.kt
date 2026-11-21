@@ -110,9 +110,9 @@ import com.tmplayer.ui.components.TmSecondaryButton
 import com.tmplayer.ui.i18n.LocalStrings
 import com.tmplayer.ui.icons.TmIcons
 import com.tmplayer.ui.nav.BackHandler
-import com.tmplayer.ui.theme.FloatingTone
+import com.tmplayer.ui.theme.Glass
 import com.tmplayer.ui.theme.Tone
-import com.tmplayer.ui.theme.floatingBorder
+import com.tmplayer.ui.theme.glassSurface
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -353,9 +353,7 @@ private fun SearchField(
             .onFocusChanged { focused = it.hasFocus }
             .height(BAR_HEIGHT)
             .shadow(BAR_SHADOW, CircleShape)
-            .clip(CircleShape)
-            .background(FloatingTone.menu)
-            .border(floatingBorder(), CircleShape)
+            .glassSurface(Glass.fillSoft, CircleShape)
             .border(1.5.dp, edge, CircleShape)
             // Clear and the microphone draw a 40 dp circle in a 48 dp target: 8 dp here puts it
             // 12 dp from the round end, as from the top and bottom of the 64 dp pill.

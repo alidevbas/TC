@@ -1,8 +1,8 @@
 package com.tmplayer.data
 
 /**
- * Which rows Home shows (users, 2026-10-27: turn off Continue watching or Recently added). Every
- * switch is on by default, which is Home as it was.
+ * Which rows Home shows (users, 2026-10-27: turn off Continue watching or Recently added; TC
+ * 1.0.3: the Movies and Series shelves too). Every switch is on by default, which is Home as it was.
  *
  * A row that is off is not built, so nothing is asked of Telegram for it: Recently added's search
  * across chats and its chats' reads only run while it or the carousel is on ([needsRecent]), and a
@@ -29,12 +29,16 @@ data class HomeLayout(
      * Not a switch: it changes where a row stands, never whether it is built or read.
      */
     val order: List<String> = emptyList(),
+    /** The Movies shelf on Home: the films gathered across Home's rows, in one shelf. */
+    val movies: Boolean = true,
+    /** The Series shelf on Home: the shows gathered across Home's rows, in one shelf. */
+    val series: Boolean = true,
 ) {
     /** Whether Recently added's videos are wanted at all: for its row or for the carousel. */
     val needsRecent: Boolean get() = carousel || recentlyAdded
 
     /** Every row off: Home says so and offers its settings, rather than standing blank. */
-    val allOff: Boolean get() = !carousel && !continueWatching && !recentlyAdded && !starredRows
+    val allOff: Boolean get() = !carousel && !continueWatching && !recentlyAdded && !starredRows && !movies && !series
 
     companion object {
         /**
@@ -52,12 +56,16 @@ data class HomeLayout(
             recentlyAdded: Boolean?,
             starredRows: Boolean?,
             order: String? = null,
+            movies: Boolean? = null,
+            series: Boolean? = null,
         ): HomeLayout = HomeLayout(
             carousel = carousel ?: true,
             continueWatching = continueWatching ?: true,
             recentlyAdded = recentlyAdded ?: true,
             starredRows = starredRows ?: true,
             order = HomeOrder.parse(order),
+            movies = movies ?: true,
+            series = series ?: true,
         )
 
         /**

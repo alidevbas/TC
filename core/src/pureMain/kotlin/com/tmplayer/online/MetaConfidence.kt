@@ -20,6 +20,9 @@ enum class MatchBasis {
 
     /** The post's own IMDb or TMDB link names this title ([MetaInfo.linked]), and the file's year and episode do not contradict it. */
     Linked,
+
+    /** The title alone, because the provider's search returned exactly one title close to it. */
+    TitleAlone,
 }
 
 /** A provider's answer for one video, with what it rests on. */
@@ -31,9 +34,11 @@ data class MatchedMeta(val info: MetaInfo, val basis: MatchBasis)
  * A title alone is not enough: a file called "Night Train" with no year could be any of the films
  * of that name, and the wrong poster on a tile misleads more than none. So a film is shown with
  * the provider's picture and words only when the year agrees as well, or when the file's length
- * matches the provider's runtime. A show is trusted on its title when the file names an episode,
- * since a show's year in a file name is often its season's. Otherwise the tile keeps the video's
- * own picture and full cleaned title, and the detail page says the name came from the file.
+ * matches the provider's runtime. The one exception is a search that returned exactly one title
+ * close to the file's ([MetaInfo.singleMatch]): with nothing else it could be, the title alone
+ * backs it. A show is trusted on its title when the file names an episode, since a show's year in
+ * a file name is often its season's. Otherwise the tile keeps the video's own picture and full
+ * cleaned title, and the detail page says the name came from the file.
  */
 object MetaConfidence {
 
@@ -58,6 +63,7 @@ object MetaConfidence {
             if (agrees || laterSeason) return MatchBasis.TitleAndYear
         }
         if (runtimeAgrees(durationSec, runtimeMin)) return MatchBasis.Runtime
+        if (info.singleMatch) return MatchBasis.TitleAlone
         if (info.kind == MetaKind.Show && name.isSeries) return MatchBasis.ShowCode
         return null
     }

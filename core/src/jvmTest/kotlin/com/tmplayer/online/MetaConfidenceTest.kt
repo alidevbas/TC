@@ -42,6 +42,23 @@ class MetaConfidenceTest {
     }
 
     @Test
+    fun `a lone title needs no year`() {
+        val noYear = name("Night Lantern 720p.mkv")
+        assertEquals(MatchBasis.TitleAlone, MetaConfidence.basis(noYear, film(2022).copy(singleMatch = true)))
+        assertNull(MetaConfidence.basis(noYear, film(2022)))
+        // A lone title with a contradicting year still stands on the title alone.
+        assertEquals(
+            MatchBasis.TitleAlone,
+            MetaConfidence.basis(name("Night Lantern (2020) 720p.mkv"), film(2018).copy(singleMatch = true)),
+        )
+        // The runtime still wins where it agrees: the stronger backing is kept.
+        assertEquals(
+            MatchBasis.Runtime,
+            MetaConfidence.basis(noYear, film(2022).copy(singleMatch = true), durationSec = 7_150, runtimeMin = 120),
+        )
+    }
+
+    @Test
     fun `a show is trusted for a file that names an episode`() {
         assertEquals(MatchBasis.ShowCode, MetaConfidence.basis(name("Harbour.Notes.S02E03.mkv"), show))
         assertEquals(MatchBasis.TitleAndYear, MetaConfidence.basis(name("Harbour Notes 2023 S02E03.mkv"), show))

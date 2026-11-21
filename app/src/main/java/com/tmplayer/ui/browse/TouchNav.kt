@@ -215,13 +215,13 @@ internal fun TouchPage(spec: TouchPageSpec?) {
 }
 
 /**
- * The phone's top tabs, hosted once over every page: Home, Search, Downloads (badged with how
+ * The phone's bottom tabs, hosted once over every page: Home, Search, Downloads (badged with how
  * many are running) and Profile, with the card of Favourites, History, Watch later, Settings
  * and Update behind the gear ([YouGearButton]).
  *
- * The tabs sit at the top, over the status bar's room, so the pages under them start below the
- * tabs and keep no room at the foot for them: a list ends at the navigation bar, plus the pill
- * of the page's own buttons when it has one. How much of the screen is kept is
+ * The tabs sit at the foot, over the navigation bar's room, so the pages under them keep room
+ * at the foot for them: a list ends above the tabs, plus the pill of the page's own buttons when
+ * it has one. How much of the screen is kept is
  * [LocalBottomChrome], which the lists under it pad their ends by. A page with no
  * [TouchPageSpec] (a chat, About) has no tabs.
  */
@@ -363,9 +363,7 @@ private fun ActionsPill(actions: @Composable RowScope.() -> Unit, modifier: Modi
         modifier
             .height(ACTIONS_HEIGHT)
             .shadow(BAR_SHADOW, CircleShape)
-            .clip(CircleShape)
-            .background(FloatingTone.menu)
-            .border(floatingBorder(), CircleShape)
+            .glassSurface(Glass.fillSoft, CircleShape)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = actions,
@@ -407,7 +405,7 @@ private const val TOP_GLIDE_ITEMS = 8
 
 /**
  * The touch shell: the page (which draws its own title, see [PhonePageFrame]), and the search page
- * over everything while it is open. The top tabs are [TouchNavHost]'s, shared with Downloads;
+ * over everything while it is open. The bottom tabs are [TouchNavHost]'s, shared with Downloads;
  * this tells them which page is up and what the page's own buttons are. Outside a host (the screenshot
  * fixture) the shell hosts tabs of its own from [nav].
  *
@@ -557,7 +555,7 @@ private fun BottomTabs(
             .height(TAB_BAR_HEIGHT)
             .padding(horizontal = 12.dp)
             .shadow(BAR_SHADOW, CircleShape)
-            .glassSurface(Glass.fillStrong, CircleShape),
+            .glassSurface(Glass.fill, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
@@ -868,7 +866,7 @@ internal const val BAR_BADGE_TAG = "bar-badge"
 /** The key the search field's shared transition uses. */
 private const val SEARCH_KEY = "search-field"
 
-/** The top tabs' height: one row of tabs, icon over caption, with a little room above and below. */
+/** The bottom tabs' height: one row of tabs, icon over caption, with a little room above and below. */
 internal val TAB_BAR_HEIGHT = 56.dp
 
 /** How many tabs the top row holds: Home, Search, Downloads, Profile. */

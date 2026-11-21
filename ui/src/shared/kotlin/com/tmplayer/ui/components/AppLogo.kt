@@ -44,7 +44,7 @@ object AppLogo {
             layer(0xFF1E1E28, TILE)
             layer(0xFF0E0E12, SCREEN)
             layer(0xFF3A3A46, TRACK)
-            layer(0xFF2AABEE, PROGRESS)
+            layer(0xFFE53935, PROGRESS)
             layer(0xFFEDEDF2, PLAYHEAD_AND_TRIANGLE)
         }.build()
     }
@@ -94,7 +94,7 @@ fun BrandBadge(modifier: Modifier = Modifier) {
 }
 
 /** The app's name beside its mark. A brand, never translated. */
-const val BRAND_NAME = "TMPlayer"
+const val BRAND_NAME = "TC"
 
 /**
  * How large a [BrandLockup] is drawn: the mark's side, the name's type to go with it, and the
@@ -113,7 +113,7 @@ class BrandSize(val mark: Dp, val name: TextUnit, val gap: Dp) {
 enum class BrandLayout { Auto, Row, Stacked }
 
 /**
- * The mark and the name "TMPlayer" together, so whoever is looking knows which app this is
+ * The mark and the name "TC" together, so whoever is looking knows which app this is
  * (user, 2026-10-22): side by side when the row fits in the width given, otherwise the name
  * centred under the mark. [BrandBadge] ("Beta" in the browser) follows the name, under it when
  * even that line has no room. The name is never cut short.

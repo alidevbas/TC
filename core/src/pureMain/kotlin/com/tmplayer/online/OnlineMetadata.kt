@@ -188,6 +188,14 @@ class OnlineMetadata(
         }
     }
 
+    /**
+     * True when every letter in [title] is Latin (Basic Latin through Latin Extended-B): a
+     * transliteration carries no Arabic letters, so an Arabic search of it is a dead call and
+     * English goes first. A title with no letters at all ("1917") counts as Latin.
+     */
+    private fun isLatin(title: String): Boolean =
+        title.filter { it.isLetter() }.all { it.code < 0x250 }
+
     // ---- lookups ------------------------------------------------------------------------------
 
     /** What is already known for [query] in memory, for the first frame. Never touches the disk or the network. */
@@ -398,23 +406,28 @@ class OnlineMetadata(
         val viaLink = query.fromLink && forcedCandidate != null
         // The match as the English search gave it, when that is where it was found.
         var inEnglish: MetaCandidate? = null
+        // True when the search that found the title returned exactly one result.
+        var singleMatch = false
         var candidate: MetaCandidate = if (forcedCandidate != null) {
             forcedCandidate
         } else {
             // In another language the titles TMDB answers with are that language's, or the original
             // where nobody translated it ("Le Fabuleux Destin d'Amélie Poulain" in Arabic), and a
             // file named in English matches neither. So a search that finds nothing in the UI
-            // language is asked once more in English.
+            // language is asked once more in English. A Latin title is asked in English first:
+            // a transliteration ("Al Risalah") searched in Arabic finds nothing on TMDB.
             var found: MetaCandidate? = null
+            val searchLangs = if (isLatin(query.title)) listOf(ENGLISH, lang).distinct() else listOf(lang, ENGLISH).distinct()
             // A name with no episode code is asked as a film first; a series posted whole or by
             // season with no S01E01 in its name ("Scam 1992 Complete Hindi") is found as a show
             // once no film matches. The year or the file's length still has to back it
             // ([MetaConfidence]) before it is shown.
             for (asFilm in if (film) listOf(true, false) else listOf(false)) {
-                for (searchLang in listOf(lang, ENGLISH).distinct()) {
+                for (searchLang in searchLangs) {
                     when (val outcome = tmdbSearch(key, query, searchLang, asFilm)) {
                         is SearchOutcome.Found -> {
                             found = outcome.candidate
+                            singleMatch = outcome.singleMatch
                             if (searchLang != lang) inEnglish = outcome.candidate
                             break
                         }
@@ -448,7 +461,7 @@ class OnlineMetadata(
                 )
             } else if (inEnglish != null) {
                 // Not localized after all: what is shown came from the English search.
-                return Outcome.Found(info(query, candidate, film, poster, candidate.overview, ENGLISH, viaLink))
+                return Outcome.Found(info(query, candidate, film, poster, candidate.overview, ENGLISH, viaLink, singleMatch))
             }
         }
         var overview = candidate.overview
@@ -461,7 +474,7 @@ class OnlineMetadata(
                 overviewLang = ENGLISH
             }
         }
-        return Outcome.Found(info(query, candidate, film, poster, overview, overviewLang, viaLink))
+        return Outcome.Found(info(query, candidate, film, poster, overview, overviewLang, viaLink, singleMatch))
     }
 
     /**
@@ -478,7 +491,7 @@ class OnlineMetadata(
         return true
     }
 
-    private fun info(query: MetaQuery, candidate: MetaCandidate, film: Boolean, poster: String?, overview: String, overviewLang: String, linked: Boolean = false) = MetaInfo(
+    private fun info(query: MetaQuery, candidate: MetaCandidate, film: Boolean, poster: String?, overview: String, overviewLang: String, linked: Boolean = false, singleMatch: Boolean = false) = MetaInfo(
         provider = MetaProvider.Tmdb,
         id = candidate.id,
         kind = if (film) MetaKind.Film else MetaKind.Show,
@@ -489,10 +502,12 @@ class OnlineMetadata(
         backdropUrl = candidate.backdropUrl,
         language = overviewLang,
         linked = linked,
+        singleMatch = singleMatch,
     )
 
     private sealed interface SearchOutcome {
-        data class Found(val candidate: MetaCandidate) : SearchOutcome
+        /** [singleMatch] is true when the search that found the title returned exactly one result. */
+        data class Found(val candidate: MetaCandidate, val singleMatch: Boolean = false) : SearchOutcome
         data object None : SearchOutcome
 
         /** Refused, throttled or offline: the lookup ends with [outcome]. */
@@ -506,16 +521,20 @@ class OnlineMetadata(
         }
         val first = search(query.year)
         trouble(MetaProvider.Tmdb, first, key)?.let { return SearchOutcome.Stopped(it) }
-        var found = MetaPick.best(query, (first as MetaReply.Ok).value, show = !film)
+        val firstList = (first as MetaReply.Ok).value
+        var found = MetaPick.best(query, firstList, show = !film)
+        var single = found != null && firstList.size == 1
         // A year one off (a festival date, a late release) is filtered out by TMDB's own year,
         // so ask once more without it and let the match allow the difference. So is a show's
         // later season, whose file names carry the season's year rather than the premiere's.
         if (found == null && query.year != null) {
             val again = search(null)
             trouble(MetaProvider.Tmdb, again, key)?.let { return SearchOutcome.Stopped(it) }
-            found = MetaPick.best(query, (again as MetaReply.Ok).value, show = !film)
+            val againList = (again as MetaReply.Ok).value
+            found = MetaPick.best(query, againList, show = !film)
+            single = found != null && againList.size == 1
         }
-        return found?.let { SearchOutcome.Found(it) } ?: SearchOutcome.None
+        return found?.let { SearchOutcome.Found(it, single) } ?: SearchOutcome.None
     }
 
     private suspend fun tvmazeLookup(query: MetaQuery): Outcome {

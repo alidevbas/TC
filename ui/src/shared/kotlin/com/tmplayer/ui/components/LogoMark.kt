@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import com.tmplayer.ui.theme.Tone
 
 /**
  * The app's mark, drawn rather than loaded, so every platform has the same one and it can move:
@@ -25,11 +24,11 @@ import com.tmplayer.ui.theme.Tone
  *
  * [progress] places the playhead along the bar, 0 at its start and 1 at its end; read in the draw
  * pass only, so an animation of it redraws the mark and never recomposes it. The played part of
- * the bar is the accent, so the mark follows the chosen colour.
+ * the bar is the app's red, the same as the launcher icon and the drawn mark, so the mark does not
+ * follow the chosen accent.
  */
 @Composable
 fun LogoMark(size: Dp, modifier: Modifier = Modifier, progress: () -> Float = { RESTING }) {
-    val accent = Tone.accent
     Canvas(modifier.size(size).semantics { contentDescription = BRAND_NAME }) {
         val u = this.size.width / VIEWPORT
         fun at(x: Float, y: Float) = Offset(x * u, y * u)
@@ -53,7 +52,7 @@ fun LogoMark(size: Dp, modifier: Modifier = Modifier, progress: () -> Float = { 
         val end = at(BAR_END, BAR_Y)
         drawLine(TRACK, start, end, strokeWidth = bar, cap = StrokeCap.Round)
         val headX = BAR_START + (BAR_END - BAR_START) * progress().coerceIn(0f, 1f)
-        drawLine(accent, start, at(headX, BAR_Y), strokeWidth = bar, cap = StrokeCap.Round)
+        drawLine(PROGRESS, start, at(headX, BAR_Y), strokeWidth = bar, cap = StrokeCap.Round)
         drawCircle(INK, radius = 85.33f * u, center = at(headX, BAR_Y))
     }
 }
@@ -75,4 +74,5 @@ private const val BAR_Y = 874.67f
 private val TILE = Color(0xFF1E1E28)
 private val SCREEN = Color(0xFF0E0E12)
 private val TRACK = Color(0xFF3A3A46)
+private val PROGRESS = Color(0xFFE53935)
 private val INK = Color(0xFFEDEDF2)

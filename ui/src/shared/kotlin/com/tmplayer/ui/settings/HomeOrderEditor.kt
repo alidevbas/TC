@@ -331,12 +331,16 @@ fun HomeOrderSection(
 fun rememberHomeOrderRows(layout: HomeLayout, starred: List<ChatSummary>, lists: List<com.tmplayer.data.ListInfo> = emptyList()): List<HomeOrderRow> {
     val s = LocalStrings.current
     val continueTitle = s.settingsHomeContinue
+    val moviesTitle = s.settingsHomeMovies
+    val seriesTitle = s.settingsHomeSeries
     val recentTitle = s.settingsHomeRecent
     val off = s.commonOff
-    return remember(layout, starred, lists, continueTitle, recentTitle, off) {
+    return remember(layout, starred, lists, continueTitle, moviesTitle, seriesTitle, recentTitle, off) {
         HomeOrder.editorRows(starred, layout.order, lists).map { entry ->
             when {
                 entry.key == HomeOrder.CONTINUE -> HomeOrderRow(entry.key, continueTitle, off.takeIf { !layout.continueWatching })
+                entry.key == HomeOrder.MOVIES -> HomeOrderRow(entry.key, moviesTitle, off.takeIf { !layout.movies })
+                entry.key == HomeOrder.SERIES -> HomeOrderRow(entry.key, seriesTitle, off.takeIf { !layout.series })
                 entry.key == HomeOrder.RECENT -> HomeOrderRow(entry.key, recentTitle, off.takeIf { !layout.recentlyAdded })
                 entry.listName != null -> HomeOrderRow(entry.key, entry.listName.orEmpty())
                 else -> HomeOrderRow(entry.key, entry.chatTitle?.ifBlank { null } ?: entry.key, off.takeIf { !layout.starredRows })
