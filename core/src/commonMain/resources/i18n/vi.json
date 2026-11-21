@@ -640,7 +640,7 @@
     "empty_cache_limit": "Chưa có gì ở đây. Video bạn phát được giữ ở đây, trong giới hạn dung lượng bạn cho phép trong Cài đặt.",
     "empty_cached": "Chưa có gì ở đây. Video bạn phát gần nhất được giữ ở đây cho tới khi bạn phát video tiếp theo.",
     "empty_done": "Chưa tải gì. Video tải xuống được giữ trong {folder} cho tới khi bạn xóa.",
-    "empty_downloaded": "Chưa tải gì. Video tải xuống được giữ trong {folder} cho tới khi bạn xóa.",
+    "empty_downloaded": "Chưa tải gì. Video tải xuống được giữ trong ứng dụng cho tới khi bạn xóa.",
     "empty_downloading": "Không có gì đang tải. Chọn Tải xuống trên một video và nó sẽ xếp hàng ở đây.",
     "empty_season": "Tải xuống một mùa",
     "failed": "Tải xuống chưa hoàn tất. Hãy thử lại.",

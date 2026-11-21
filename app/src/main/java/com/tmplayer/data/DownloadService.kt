@@ -64,14 +64,6 @@ class DownloadService : Service() {
     private val waiting = ArrayDeque<Int>()
     private val running = LinkedHashMap<Int, Job>()
 
-    /**
-     * Finished videos waiting for a player to let go of them before they can move into Downloads.
-     *
-     * Kept out of [running] on purpose: a viewer watching the one video they also asked to keep
-     * must not hold up the rest of the queue for the length of a film. Guarded by [lock] too.
-     */
-    private val heldMoves = LinkedHashMap<Int, Job>()
-
     /** Counts requests in, so a row keeps the place in the list it was given when it was asked for. */
     private var arrivals = 0L
 
@@ -293,15 +285,13 @@ class DownloadService : Service() {
         // Nothing draws the summary from here on, whichever thread is part way through something.
         stopping = true
         runCatching { notifier().cancel(SUMMARY_ID) }
-        // Whatever was moving has stopped moving, and the rows have to say so: a service torn down
+        // Whatever was running has stopped running, and the rows have to say so: a service torn down
         // by the system leaving rows reading "downloading" is the one lie this screen can tell.
         val stopped = synchronized(lock) {
-            val ids = running.keys.toList() + waiting.toList() + heldMoves.keys.toList()
+            val ids = running.keys.toList() + waiting.toList()
             running.values.forEach { it.cancel() }
-            heldMoves.values.forEach { it.cancel() }
             running.clear()
             waiting.clear()
-            heldMoves.clear()
             ids
         }
         stopped.forEach { OfflineDownloads.stage(it, OfflineDownloads.Stage.Paused) }
@@ -371,7 +361,6 @@ class DownloadService : Service() {
             val job = synchronized(lock) {
                 requests.remove(id)
                 waiting.remove(id)
-                heldMoves.remove(id)?.cancel()
                 running.remove(id)
             }
             job?.cancel()
@@ -394,9 +383,6 @@ class DownloadService : Service() {
         held.forEach { id ->
             val job = synchronized(lock) {
                 waiting.remove(id)
-                // A move waiting on the player is let go as well: Resume finds the file whole and
-                // goes straight back to waiting for it, so nothing is lost by stopping.
-                heldMoves.remove(id)?.cancel()
                 running.remove(id)
             }
             job?.cancel()
@@ -419,7 +405,7 @@ class DownloadService : Service() {
                     it.stage == OfflineDownloads.Stage.Queued ||
                     // The other waiting state: cellular coming back after a tunnel, with Wi-Fi only
                     // on, moves a row from one kind of waiting to the other rather than starting it.
-                    (it.busy && it.stage != reason && it.stage != OfflineDownloads.Stage.Moving)
+                    (it.busy && it.stage != reason)
             }
             .map { it.fileId }
         if (moving.isEmpty()) return
@@ -538,7 +524,7 @@ class DownloadService : Service() {
             return@coroutineScope
         }
         if (Td.localFileAvailability(request.fileId) == LocalFileAvailability.Complete) {
-            finishOrHold(request)
+            withContext(NonCancellable) { finishNow(request) }
             return@coroutineScope
         }
 
@@ -700,67 +686,18 @@ class DownloadService : Service() {
         }
         // Only a finished file goes into Downloads. Half a video is not something to offer
         // somebody on a train as though it were there. Uncancellable for the same reason as the
-        // block above: a finished file with no move under way is a file nothing claims.
-        if (finished) withContext(NonCancellable) { finishOrHold(request) }
+        // block above: a finished file with no record yet is a file nothing claims.
+        if (finished) withContext(NonCancellable) { finishNow(request) }
     }
 
-    /**
-     * Moves a finished file into Downloads: now, or once the player watching it lets go.
-     *
-     * Waiting is done off the queue's slot, in [heldMoves], so the next video starts downloading
-     * while the viewer finishes watching this one. The row says "Finishes when playback stops"
-     * meanwhile, and the service stays up for it.
-     */
-    private suspend fun finishOrHold(request: DownloadRequest) {
-        val id = request.fileId
-        if (!WatchCache.isPlaying(id)) {
-            withContext(NonCancellable) { finishNow(request) }
-            return
-        }
-        OfflineDownloads.moving(id, heldByPlayer = true)
-        synchronized(lock) {
-            if (heldMoves.containsKey(id)) return
-            heldMoves[id] = scope.launch {
-                try {
-                    // Cancellable while it only waits: Pause and Cancel reach it here.
-                    while (WatchCache.isPlaying(id)) delay(DownloadFinisher.POLL_MS)
-                    withContext(NonCancellable) { finishNow(request) }
-                } finally {
-                    synchronized(lock) { heldMoves.remove(id) }
-                    refresh()
-                    pump()
-                }
-            }
-        }
-        refresh()
-    }
-
-    /**
-     * The picked folder ("Other folder", HX57) when one is chosen and still reachable, else null so
-     * the download falls back to the app's own folder instead of failing until the viewer notices.
-     */
-    private fun pickedFolder(): DownloadFinisher.TreeTarget? {
-        val context = applicationContext
-        val folder = AndroidStorage.currentTree() ?: return null
-        if (!DownloadTree.usable(context, folder)) return null
-        return object : DownloadFinisher.TreeTarget {
-            override val label: String get() = DownloadTree.label(context, folder)
-            override fun freeBytes(): Long? = DownloadTree.freeBytes(folder)
-            override suspend fun put(source: java.io.File, name: String, onProgress: (Long, Long) -> Unit): String =
-                DownloadTree.putFile(context, folder, source, name, onProgress).toString()
-        }
-    }
-
-    /** The move itself, through [DownloadFinisher], and what the row and the shade say after. */
+    /** The finish itself, through [DownloadFinisher], and what the row and the shade say after. */
     private suspend fun finishNow(request: DownloadRequest) {
         val id = request.fileId
         val outcome = DownloadFinisher(
             settings = SettingsStore(applicationContext),
-            downloadsDir = { AndroidPaths(applicationContext).downloadsDir },
-            tree = { pickedFolder() },
-        ).finish(request, onProgress = { _, _ -> refresh() })
+        ).finish(request)
         when (outcome) {
-            is DownloadFinisher.Outcome.Moved, is DownloadFinisher.Outcome.MovedToTree -> {
+            DownloadFinisher.Outcome.Kept -> {
                 synchronized(lock) { requests.remove(id) }
                 OfflineDownloads.forget(id)
                 lines.remove(id)
@@ -770,10 +707,10 @@ class DownloadService : Service() {
                 settled(request, ok = true)
             }
             is DownloadFinisher.Outcome.Failed -> {
-                Log.w(TAG, "Could not move ${request.title} into Downloads: ${outcome.reason}")
+                Log.w(TAG, "Could not keep ${request.title} in the app: ${outcome.reason}")
                 OfflineDownloads.active.value[id]?.let { row ->
                     OfflineDownloads.note(
-                        row.copy(stage = OfflineDownloads.Stage.Failed, failure = outcome.reason, heldByPlayer = false),
+                        row.copy(stage = OfflineDownloads.Stage.Failed, failure = outcome.reason),
                     )
                 }
                 settled(request, ok = false, reason = outcome.reason)
@@ -913,11 +850,6 @@ class DownloadService : Service() {
         synchronized(lock) {
             if (running.isNotEmpty() || waiting.isNotEmpty()) return
         }
-        // A video waiting for the player to let go is still this service's to move.
-        if (synchronized(lock) { heldMoves.isNotEmpty() }) {
-            refresh()
-            return
-        }
         val waitingOnTheWorld = OfflineDownloads.active.value.values.any {
             it.stage == OfflineDownloads.Stage.Offline || it.stage == OfflineDownloads.Stage.NoWifi ||
                 it.stage == OfflineDownloads.Stage.Yielding
@@ -1041,8 +973,6 @@ class DownloadService : Service() {
                 OfflineDownloads.Stage.Offline -> L.downloadsWaitingConnection
                 OfflineDownloads.Stage.NoWifi -> L.downloadsWaitingWifi
                 OfflineDownloads.Stage.Yielding -> L.downloadsWaitingPlayback
-                OfflineDownloads.Stage.Moving ->
-                    if (row.heldByPlayer) L.downloadsFinishesAfterPlayback else L.downloadsMovingIntoDownloads
                 OfflineDownloads.Stage.Failed -> continue
             }
             if (lines[row.fileId] == line) continue
@@ -1124,19 +1054,7 @@ class DownloadService : Service() {
         val offline = rows.count { it.stage == OfflineDownloads.Stage.Offline }
         val noWifi = rows.count { it.stage == OfflineDownloads.Stage.NoWifi }
         val yielded = rows.count { it.stage == OfflineDownloads.Stage.Yielding }
-        val moving = rows.count { it.stage == OfflineDownloads.Stage.Moving }
         val builder = builder().setOngoing(true).setGroup(GROUP).setGroupSummary(true)
-
-        if (current == null && moving > 0 && queued == 0) {
-            // Fetched, and waiting for the player or being moved: the last stage of the queue.
-            val waitingForPlayer = rows.any { it.stage == OfflineDownloads.Stage.Moving && it.heldByPlayer }
-            return builder
-                .setContentTitle(L.notifySaving(count = moving))
-                .setContentText(if (waitingForPlayer) L.downloadsFinishesAfterPlayback else L.downloadsMovingIntoDownloads)
-                .setProgress(0, 0, !waitingForPlayer)
-                .addAction(cancelAction(rows.size))
-                .build()
-        }
 
         if (current == null) {
             // Nothing moving. Either the signal went, which the service deliberately stays alive

@@ -131,7 +131,7 @@ data class DetailRow(
  */
 fun downloadStatusLine(progress: com.tmplayer.data.OfflineDownloads.Progress, s: Messages): String {
     val stage = when (progress.stage) {
-        com.tmplayer.data.OfflineDownloads.Stage.Running, com.tmplayer.data.OfflineDownloads.Stage.Moving -> s.gridStageDownloading
+        com.tmplayer.data.OfflineDownloads.Stage.Running -> s.gridStageDownloading
         com.tmplayer.data.OfflineDownloads.Stage.Paused -> s.gridStagePausedLong
         com.tmplayer.data.OfflineDownloads.Stage.Queued -> s.gridStageQueued
         com.tmplayer.data.OfflineDownloads.Stage.Offline, com.tmplayer.data.OfflineDownloads.Stage.Yielding -> s.gridStageWaiting

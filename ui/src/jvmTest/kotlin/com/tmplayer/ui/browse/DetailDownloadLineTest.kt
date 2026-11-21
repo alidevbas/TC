@@ -63,7 +63,6 @@ class DetailDownloadLineTest {
     @Test
     fun `an unknown size and a failure never throw`() {
         assertEquals(s.gridStageDownloading, downloadStatusLine(progress(OfflineDownloads.Stage.Running, 0, 0), s))
-        assertEquals(s.gridStageDownloading, downloadStatusLine(progress(OfflineDownloads.Stage.Moving, 0, 0), s))
         assertTrue(downloadStatusLine(progress(OfflineDownloads.Stage.Failed, 5 * mb, 10 * mb), s).startsWith(s.gridStageFailed))
     }
 

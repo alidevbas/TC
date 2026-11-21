@@ -61,16 +61,6 @@ object OfflineDownloads {
 
         /** Stopped by something that went wrong. Resumable in exactly the same way as paused. */
         Failed,
-
-        /**
-         * Fetched in full, and now being moved out of TDLib's cache into the Downloads folder.
-         *
-         * A rename on one drive, over as soon as it starts; a copy across drives, with its own
-         * progress in [Progress.movedBytes]. When a player has the file open the move waits for it
-         * to close, and [Progress.heldByPlayer] says so, because moving a file out from under a
-         * player loses the video on screen and on Windows is refused outright.
-         */
-        Moving,
     }
 
     /** How far a file has come, and everything needed to ask for the rest of it again. */
@@ -86,24 +76,12 @@ object OfflineDownloads {
         val sampledAtMs: Long = 0,
         /** When it was asked for, counting from the start of the queue: the order rows are drawn in. */
         val order: Long = 0,
-        /** While [stage] is [Stage.Moving], how much of the file is in the Downloads folder so far. */
-        val movedBytes: Long = 0,
-        /** While [stage] is [Stage.Moving], whether the move is waiting for a player to let go. */
-        val heldByPlayer: Boolean = false,
     ) {
         val fileId: Int get() = request.fileId
         val title: String get() = request.title
 
         val fraction: Float?
             get() = if (totalBytes > 0) (downloadedBytes.toFloat() / totalBytes).coerceIn(0f, 1f) else null
-
-        /** How far the move into Downloads has come, or null outside [Stage.Moving] or with no size. */
-        val moveFraction: Float?
-            get() = if (stage == Stage.Moving && totalBytes > 0) {
-                (movedBytes.toFloat() / totalBytes).coerceIn(0f, 1f)
-            } else {
-                null
-            }
 
         /** Seconds still to wait, or `null` while the rate is too slow or too new to mean anything. */
         val remainingSeconds: Long?
@@ -119,8 +97,7 @@ object OfflineDownloads {
          */
         val busy: Boolean
             get() = stage == Stage.Running || stage == Stage.Queued ||
-                stage == Stage.Offline || stage == Stage.NoWifi || stage == Stage.Yielding ||
-                stage == Stage.Moving
+                stage == Stage.Offline || stage == Stage.NoWifi || stage == Stage.Yielding
     }
 
     private val _active = MutableStateFlow<Map<Int, Progress>>(emptyMap())
@@ -320,7 +297,6 @@ object OfflineDownloads {
                     // on a paused row reads as though it were still coming down.
                     bytesPerSecond = if (stage == Stage.Running) previous.bytesPerSecond else 0,
                     sampledAtMs = if (stage == Stage.Running) previous.sampledAtMs else 0,
-                    heldByPlayer = stage == Stage.Moving && previous.heldByPlayer,
                 )
                 )
         }
@@ -363,32 +339,6 @@ object OfflineDownloads {
                 sampledAtMs = if (ready || previous.sampledAtMs == 0L) nowMs else previous.sampledAtMs,
             )
             )
-        }
-    }
-
-    /**
-     * Puts a fully fetched file into [Stage.Moving], or reports how far its move has come.
-     *
-     * Called by the runner from the moment TDLib says the file is complete until it is in the
-     * Downloads folder: once with [heldByPlayer] while a player has it open, then as the bytes
-     * land. [downloadedBytes][Progress.downloadedBytes] is set to the whole size, since the
-     * fetching part is over whatever the move does. Absent ids are ignored, as in [stage].
-     */
-    fun moving(fileId: Int, movedBytes: Long = 0, heldByPlayer: Boolean = false) {
-        _active.update { map ->
-            val previous = map[fileId] ?: return@update map
-            val total = previous.totalBytes.takeIf { it > 0 } ?: previous.downloadedBytes
-            map + (
-                fileId to previous.copy(
-                    stage = Stage.Moving,
-                    failure = null,
-                    downloadedBytes = maxOf(previous.downloadedBytes, total),
-                    movedBytes = movedBytes.coerceAtLeast(0),
-                    heldByPlayer = heldByPlayer,
-                    bytesPerSecond = 0,
-                    sampledAtMs = 0,
-                )
-                )
         }
     }
 

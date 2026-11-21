@@ -640,7 +640,7 @@
     "empty_cache_limit": "Rien ici pour l'instant. Les vidéos que vous lisez restent ici, dans la limite de l'espace autorisé dans les Réglages.",
     "empty_cached": "Rien ici pour l'instant. La dernière vidéo lue reste ici jusqu'à ce que vous lisiez la suivante.",
     "empty_done": "Rien de téléchargé pour l'instant. Les téléchargements sont conservés dans {folder} jusqu'à ce que vous les supprimiez.",
-    "empty_downloaded": "Rien de téléchargé pour l'instant. Les téléchargements sont conservés dans {folder} jusqu'à ce que vous les supprimiez.",
+    "empty_downloaded": "Rien de téléchargé pour l'instant. Les téléchargements restent dans l'application jusqu'à ce que vous les supprimiez.",
     "empty_downloading": "Aucun téléchargement en cours. Choisissez Télécharger sur une vidéo et elle se met en file d'attente ici.",
     "empty_season": "Télécharger une saison",
     "failed": "Le téléchargement ne s'est pas terminé. Réessayez.",

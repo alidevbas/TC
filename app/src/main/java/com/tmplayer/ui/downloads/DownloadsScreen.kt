@@ -65,6 +65,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.stickyHeader
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -154,10 +155,13 @@ import com.tmplayer.ui.icons.TmIcons
 import com.tmplayer.ui.nav.BackHandler
 import com.tmplayer.ui.theme.Corner
 import com.tmplayer.ui.theme.Focus
+import com.tmplayer.ui.theme.Glass
 import com.tmplayer.ui.theme.LocalDarkTheme
 import com.tmplayer.ui.theme.Tone
 import com.tmplayer.ui.theme.Tv
 import com.tmplayer.ui.theme.focusRing
+import com.tmplayer.ui.theme.glassCard
+import com.tmplayer.ui.theme.glassSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -304,10 +308,15 @@ fun DownloadsScreen(
     }
     var confirmingDeleteMany by remember { mutableStateOf(false) }
 
-    // A phone and a tablet draw one page: what is downloading (only while something is), then one
-    // list of what is on this phone, grouped by show. The television keeps its two tabs (see
-    // [TvDownloads]): a remote steps through one short list at a time better than down one long
-    // page, and its tabs are the first thing it lands on.
+    // Which of the phone's two tabs is up: the flat list of downloads, or the collections
+    // grouped by show. Cinemana's Downloads is two pages the same way. The television keeps
+    // its own two tabs (Downloading / On this device).
+    var phoneTab by rememberSaveable { mutableStateOf(PHONE_DOWNLOADS) }
+
+    // A phone and a tablet draw two tabs: Downloads (the flat list, with what is downloading
+    // on top) and Collections (the same videos grouped by show). The television keeps its
+    // two tabs (see [TvDownloads]): a remote steps through one short list at a time better
+    // than down one long page, and its tabs are the first thing it lands on.
     val onePage = isTouch()
     var freeingUp by remember { mutableStateOf(false) }
     // A Free up space run under way, and the line it left: what it freed, and what it had to leave.
@@ -647,6 +656,12 @@ fun DownloadsScreen(
      * Puts a video into the download queue: a cached one, which moves into Downloads straight away,
      * or a part downloaded one, which finishes and then moves.
      */
+    /**
+     * Keep, for an auto-saved video: it stays where it is, inside the app, and becomes a
+     * download. No re-download, no move: the record is written with no path and the cache's
+     * record of it goes, so the next play cannot delete a file that is now a download's.
+     * The row moves to the Downloads tab, where a kept video lives.
+     */
     fun saveToDownloads(row: DownloadRow) {
         scope.launch {
             // Asked here for the same reason [share] asks: a cached video may come from a chat that
@@ -655,12 +670,12 @@ fun DownloadsScreen(
                 toast(ContentProtection.NOT_SAVABLE)
                 return@launch
             }
-            OfflineDownloads.start(context, row.record.toMediaItem().copy(fileId = row.fileId), row.chatTitle)
-            // Not said: the row moves to Downloading, or its bar starts moving again.
-            if (row.cached) {
-                tab = ONGOING
-                // The page's Downloading section is at the top: show it arriving there.
-                if (onePage) listState.animateScrollToItem(0)
+            settings.noteDownload(row.record.toMediaItem().copy(fileId = row.fileId), row.chatTitle)
+            runCatching { settings.forgetCachedVideo(row.record.chatId, row.record.messageId) }
+            // The row moves to the Downloads tab: show it arriving there.
+            if (onePage) {
+                phoneTab = PHONE_DOWNLOADS
+                listState.animateScrollToItem(0)
             }
         }
     }
@@ -691,7 +706,7 @@ fun DownloadsScreen(
                 FreeUpReview.Group.Unfinished,
                 unfinished.sumOf { it.downloadedBytes },
                 items = unfinished.map { p ->
-                    val busy = p.stage == OfflineDownloads.Stage.Running || p.stage == OfflineDownloads.Stage.Moving
+                    val busy = p.stage == OfflineDownloads.Stage.Running
                     FreeUpReview.Item(
                         key = p.fileId.toString(),
                         title = com.tmplayer.data.VideoCorrections.titleFor(p.request.chatId, p.request.messageId, p.title),
@@ -745,7 +760,7 @@ fun DownloadsScreen(
                             val now = OfflineDownloads.active.value.values.firstOrNull { it.fileId.toString() == item.key }
                             when {
                                 now == null -> Unit
-                                now.stage == OfflineDownloads.Stage.Running || now.stage == OfflineDownloads.Stage.Moving -> skipped++
+                                now.stage == OfflineDownloads.Stage.Running -> skipped++
                                 else -> {
                                     dropUnfinished(now.fileId)
                                     freed += item.bytes
@@ -1142,7 +1157,7 @@ fun DownloadsScreen(
             item {
                 EmptyState(0.6f, viewport) {
                     BigEmpty(
-                        L.downloadsEmptyDownloaded(folder = LegacyDownloads.FOLDER),
+                        L.downloadsEmptyDownloaded,
                         icon = TmIcons.Download,
                         actionLabel = onBrowse?.let { L.browseGoToChats },
                         onAction = onBrowse,
@@ -1155,7 +1170,29 @@ fun DownloadsScreen(
             }
         }
     }
-    val pageBody: LazyListScope.() -> Unit = {
+    // The shelf's rows in its order, without the show headings: the flat list on the Downloads tab.
+    val flatShelf = remember(shelf) {
+        shelf.flatMap { entry ->
+            when (entry) {
+                is com.tmplayer.data.DownloadShelf.Entry.Single -> listOf(entry.row)
+                is com.tmplayer.data.DownloadShelf.Entry.Show -> entry.episodes
+            }
+        }
+    }
+    // The phone's tab row, pinned to the top of the list: the two pages read as one screen
+    // with two views, the way Cinemana's Downloads does.
+    val phoneTabs: LazyListScope.() -> Unit = {
+        stickyHeader(key = "tabs") {
+            PhoneTabRow(
+                selected = phoneTab,
+                onSelect = { phoneTab = it },
+            )
+        }
+    }
+    // The flat list: the storage card, what is downloading, then every finished video one
+    // row after another.
+    val phoneDownloadsBody: LazyListScope.() -> Unit = {
+        phoneTabs()
         item(key = "storage") { storageCard() }
         // Only while something is on its way: a Downloading heading over nothing is a section to
         // read past on every visit.
@@ -1195,6 +1232,27 @@ fun DownloadsScreen(
             item(key = "sort") { sortChips() }
         }
         if (cachedRows.isNotEmpty()) item(key = "auto-note") { autoSavedNote() }
+        items(flatShelf, key = { it.key }) { keptCard(it) }
+        if (counted && everything.isEmpty()) {
+            item(key = "e-done") {
+                EmptyState(0.4f, viewport) {
+                    BigEmpty(
+                        L.downloadsEmptyDownloaded,
+                        icon = TmIcons.Download,
+                        actionLabel = onBrowse?.let { L.browseGoToChats },
+                        onAction = onBrowse,
+                        secondLabel = onDownloadSeason?.let { L.downloadsEmptySeason },
+                        onSecondAction = onDownloadSeason,
+                        linkLabel = openDownloadsFolder?.let { L.downloadsOpenFolder },
+                        onLink = openDownloadsFolder,
+                    )
+                }
+            }
+        }
+    }
+    // The collections: the same videos grouped by show, with the show's heading over its own.
+    val phoneCollectionsBody: LazyListScope.() -> Unit = {
+        phoneTabs()
         shelf.forEach { entry ->
             when (entry) {
                 is com.tmplayer.data.DownloadShelf.Entry.Single -> {
@@ -1218,7 +1276,7 @@ fun DownloadsScreen(
             item(key = "e-done") {
                 EmptyState(0.4f, viewport) {
                     BigEmpty(
-                        L.downloadsEmptyDownloaded(folder = LegacyDownloads.FOLDER),
+                        L.downloadsEmptyDownloaded,
                         icon = TmIcons.Download,
                         actionLabel = onBrowse?.let { L.browseGoToChats },
                         onAction = onBrowse,
@@ -1230,6 +1288,9 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
+    val pageBody: LazyListScope.() -> Unit = {
+        if (phoneTab == PHONE_DOWNLOADS) phoneDownloadsBody() else phoneCollectionsBody()
     }
     val body = if (onePage) pageBody else tabBody
     val tabLabel = { which: Int ->
@@ -1591,9 +1652,12 @@ internal fun StorageSummary(
 ) {
     val tv = !isTouch()
     Card(
-        Modifier.fillMaxWidth().padding(CARD_EDGE),
+        Modifier.fillMaxWidth().padding(CARD_EDGE)
+            // Glass on the phone, so the storage card reads as glass over the page; the
+            // television keeps its opaque card.
+            .then(if (tv) Modifier else Modifier.glassCard(shape = if (tv) RoundedCornerShape(Corner.Large) else MaterialTheme.shapes.large)),
         shape = if (tv) RoundedCornerShape(Corner.Large) else MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = Tone.surface),
+        colors = CardDefaults.cardColors(containerColor = if (tv) Tone.surface else Color.Transparent),
     ) {
         StorageOverview(
             figures = figures,
@@ -1717,6 +1781,9 @@ private fun RowCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = CARD_EDGE, vertical = 6.dp)
+            // Glass on the phone, so a row reads as glass over the page; the television keeps
+            // its opaque card and its own border.
+            .then(if (phone) Modifier.glassCard(shape = MaterialTheme.shapes.large) else Modifier)
             .tvFocusRing(interactions, RoundedCornerShape(Corner.Large))
             .then(
                 if (onClick == null && onHold == null) {
@@ -1736,8 +1803,9 @@ private fun RowCard(
         shape = if (phone) MaterialTheme.shapes.large else RoundedCornerShape(Corner.Large),
         // The same fill the Continue watching cards use, not the scheme's surfaceVariant: that
         // one sits a shade above the window on a dark theme, so a screenful reads as pale panels
-        // floating on the background rather than as the app's own cards.
-        colors = CardDefaults.cardColors(containerColor = Tone.surface),
+        // floating on the background rather than as the app's own cards. On a phone the fill is
+        // the glass card's own, so the container goes transparent there.
+        colors = CardDefaults.cardColors(containerColor = if (phone) Color.Transparent else Tone.surface),
         border = when {
             accent != null -> BorderStroke(2.dp, accent)
             phone -> null
@@ -1898,8 +1966,10 @@ internal fun DownloadCard(
     onKeep: (() -> Unit)? = null,
 ) {
     val touch = isTouch()
-    // The phone's card plays on a tap and keeps the rest behind More: a whole download only.
-    val tapToPlay = touch && !picking && !row.missing && !row.partial
+    // The phone's card plays on a tap and keeps the rest behind More: a whole download only,
+    // and a cached one part loaded or not, since it plays as it is and streams the rest. The
+    // big Watch and Keep pill row is gone: Keep is the first line of More.
+    val tapToPlay = touch && !picking && !row.missing && (!row.partial || row.cached)
     var menuOpen by remember { mutableStateOf(false) }
     val s = LocalStrings.current
     val details = listOfNotNull(
@@ -2147,8 +2217,6 @@ internal fun ActiveDownloadCard(
             fraction?.let { s.formatter.percent(it.toDouble()) },
             size,
         ).joinToString(DOT)
-        OfflineDownloads.Stage.Moving ->
-            if (progress.heldByPlayer) s.downloadsFinishesAfterPlayback else s.downloadsMovingIntoDownloads
         OfflineDownloads.Stage.Running -> listOfNotNull(
             fraction?.let { s.formatter.percent(it.toDouble()) },
             size,
@@ -2160,8 +2228,7 @@ internal fun ActiveDownloadCard(
 
     // Stopped, waiting or failed with part of the file here: said plainly, with what it holds,
     // since that is space a viewer looking for room can get back (user, 2026-10-18).
-    val held = stage != OfflineDownloads.Stage.Running && stage != OfflineDownloads.Stage.Moving &&
-        progress.downloadedBytes > 0
+    val held = stage != OfflineDownloads.Stage.Running && progress.downloadedBytes > 0
     val name = com.tmplayer.ui.browse.rememberVideoName(remember(progress.request) { progress.request.item() })
     RowCard(accent = if (failed) MaterialTheme.colorScheme.error.copy(alpha = 0.5f) else null) {
         Text(
@@ -2235,8 +2302,6 @@ internal fun ActiveDownloadCard(
                     PrimaryAction(s.commonPause, TmIcons.Pause, onPause)
                 // Nothing to pause that has not started. Cancel below fills the row on its own.
                 OfflineDownloads.Stage.Queued -> Unit
-                // Fetched already; the move is short, and stopping it half way gains nothing.
-                OfflineDownloads.Stage.Moving -> Unit
             }
             SecondaryAction(
                 label = if (failed) s.commonDismiss else s.commonCancel,
@@ -2279,6 +2344,65 @@ private fun EmptyState(fraction: Float, viewport: androidx.compose.ui.unit.Dp, c
  * in a sticky bar of their own.
  */
 @OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The phone's two Downloads tabs, pinned to the top of the list: the flat list and the
+ * collections grouped by show, the way Cinemana's Downloads is two pages. A glass strip, so
+ * the rows show faintly through it while scrolling, with the tab in force a stronger pill.
+ */
+@Composable
+private fun PhoneTabRow(
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val s = LocalStrings.current
+    Row(
+        Modifier.fillMaxWidth()
+            .glassSurface(fill = Glass.fill, shape = RectangleShape)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PhoneTabPill(
+            label = s.downloadsTabDownloads,
+            selected = selected == PHONE_DOWNLOADS,
+            modifier = Modifier.weight(1f),
+            onClick = { onSelect(PHONE_DOWNLOADS) },
+        )
+        PhoneTabPill(
+            label = s.downloadsTabCollections,
+            selected = selected == PHONE_COLLECTIONS,
+            modifier = Modifier.weight(1f),
+            onClick = { onSelect(PHONE_COLLECTIONS) },
+        )
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.PhoneTabPill(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier
+            .height(40.dp)
+            .then(
+                if (selected) Modifier.glassSurface(fill = Glass.fillStrong, shape = CircleShape)
+                else Modifier.clip(CircleShape),
+            )
+            .clickable(onClick = onClick, role = Role.Tab),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (selected) Tone.text else Tone.muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
 @Composable
 private fun PhoneDownloads(
     title: String,
@@ -2611,6 +2735,12 @@ private fun TvPill(
 /** The two tabs, as indices: what is coming down, and what is on this device (downloaded and auto-saved together). */
 private const val ONGOING = 0
 private const val COMPLETED = 1
+
+/** The phone's flat list of downloads. */
+private const val PHONE_DOWNLOADS = 0
+
+/** The phone's collections, grouped by show. */
+private const val PHONE_COLLECTIONS = 1
 
 /** The separator these rows join their figures with, spaced as the rest of the app spaces it. */
 private const val DOT = "  ·  "

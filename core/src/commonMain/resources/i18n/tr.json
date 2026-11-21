@@ -640,7 +640,7 @@
     "empty_cache_limit": "Burada henüz bir şey yok. Oynattığın videolar, Ayarlar'da izin verdiğin alan kadar burada kalır.",
     "empty_cached": "Burada henüz bir şey yok. Oynattığın son video, sonrakini oynatana kadar burada kalır.",
     "empty_done": "Henüz indirilen bir şey yok. İndirilenler, sen silene kadar {folder} içinde tutulur.",
-    "empty_downloaded": "Henüz indirilen bir şey yok. İndirilenler, sen silene kadar {folder} içinde tutulur.",
+    "empty_downloaded": "Henüz indirilen bir şey yok. İndirilenler, sen silene kadar uygulamanın içinde kalır.",
     "empty_downloading": "İndirilen bir şey yok. Bir videoda İndir'i seç, burada sıraya girer.",
     "empty_season": "Bir sezon indir",
     "failed": "İndirme tamamlanmadı. Tekrar dene.",

@@ -640,7 +640,7 @@
     "empty_cache_limit": "Belum ada apa-apa. Video yang kamu putar disimpan di sini, sampai ruang yang kamu izinkan di Pengaturan.",
     "empty_cached": "Belum ada apa-apa. Video terakhir yang kamu putar tetap di sini sampai kamu memutar video berikutnya.",
     "empty_done": "Belum ada yang diunduh. Unduhan disimpan di {folder} sampai kamu menghapusnya.",
-    "empty_downloaded": "Belum ada yang diunduh. Unduhan disimpan di {folder} sampai kamu menghapusnya.",
+    "empty_downloaded": "Belum ada yang diunduh. Unduhan tetap di dalam aplikasi sampai kamu menghapusnya.",
     "empty_downloading": "Tidak ada yang diunduh. Pilih Unduh pada video dan video itu masuk antrean di sini.",
     "empty_season": "Unduh satu musim",
     "failed": "Unduhan tidak selesai. Coba lagi.",

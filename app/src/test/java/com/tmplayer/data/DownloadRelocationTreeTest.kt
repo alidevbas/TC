@@ -32,8 +32,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Moving downloads into and out of a folder the viewer picked (HX57 "Other folder"): the record
  * follows the file, a full folder or a lost grant stops the move at the first file with the
- * original untouched and nothing half written, a cancel removes the copy in progress, and a
- * download finishing into the folder is recorded as a document.
+ * original untouched and nothing half written, and a cancel removes the copy in progress.
+ * Downloads themselves finish inside the app now, never into the folder.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -228,56 +228,4 @@ class DownloadRelocationTreeTest {
         assertEquals(emptyList<String>(), treeDir.list()!!.toList())
     }
 
-    @Test
-    fun `a download that finishes into the picked folder is recorded as a document and the cache lets go`() = runBlocking {
-        val cache = File(folder.root, "cache").apply { mkdirs() }
-        val cached = File(cache, "9.mkv").apply { writeBytes(ByteArray(2_000) { it.toByte() }) }
-        val td = FakeTdFiles(paths = mutableMapOf(9 to cached.path), bytes = mutableMapOf(9 to 2_000L))
-        val request = DownloadRequest(
-            fileId = 9, title = "Episode 9", sizeBytes = 0, chatId = -100L, messageId = 9, chatTitle = "Chat",
-            durationSec = 60, mimeType = "video/x-matroska", fileName = "Episode.9.mkv",
-        )
-        val target = object : DownloadFinisher.TreeTarget {
-            override val label = "Videos"
-            override fun freeBytes(): Long? = null
-            override suspend fun put(source: File, name: String, onProgress: (Long, Long) -> Unit): String =
-                DownloadTree.putFile(context, tree, source, name, onProgress).toString()
-        }
-
-        val outcome = DownloadFinisher(settings, { File(folder.root, "unused") }, td, { td.paths[it] }, { false }, tree = { target })
-            .finish(request)
-
-        val uri = (outcome as DownloadFinisher.Outcome.MovedToTree).uri
-        assertTrue(StoredLocation.documentIsIn(tree.toString(), uri))
-        assertEquals(listOf("Episode 9.mkv"), treeDir.list()!!.toList())
-        assertEquals(uri, settings.downloadRecord(-100L, 9L)?.localPath)
-        assertEquals(2_000L, settings.downloadRecord(-100L, 9L)?.sizeBytes)
-        assertFalse(cached.exists())
-        assertEquals(listOf(9), td.deleted)
-    }
-
-    @Test
-    fun `a download into a folder that fills stays whole in the cache with the reason`() = runBlocking {
-        val cache = File(folder.root, "cache2").apply { mkdirs() }
-        val cached = File(cache, "10.mkv").apply { writeBytes(ByteArray(2_000) { it.toByte() }) }
-        val td = FakeTdFiles(paths = mutableMapOf(10 to cached.path), bytes = mutableMapOf(10 to 2_000L))
-        val request = DownloadRequest(
-            fileId = 10, title = "Episode 10", sizeBytes = 0, chatId = -100L, messageId = 10, chatTitle = "Chat",
-            durationSec = 60, mimeType = "video/x-matroska", fileName = "Episode.10.mkv",
-        )
-        val target = object : DownloadFinisher.TreeTarget {
-            override val label = "Videos"
-            override fun freeBytes(): Long? = 500L
-            override suspend fun put(source: File, name: String, onProgress: (Long, Long) -> Unit): String = error("not reached")
-        }
-
-        val outcome = DownloadFinisher(settings, { File(folder.root, "unused") }, td, { td.paths[it] }, { false }, tree = { target })
-            .finish(request)
-
-        assertTrue(outcome is DownloadFinisher.Outcome.Failed)
-        assertTrue((outcome as DownloadFinisher.Outcome.Failed).reason.contains("Videos"))
-        assertTrue(cached.isFile)
-        assertNull(settings.downloadRecord(-100L, 10L))
-        assertTrue(td.deleted.isEmpty())
-    }
 }

@@ -640,7 +640,7 @@
     "empty_cache_limit": "Zatím tu nic není. Videa, která přehrajete, zůstávají tady, až do místa, které povolíte v Nastavení.",
     "empty_cached": "Zatím tu nic není. Poslední přehrané video tu zůstane, dokud nepřehrajete další.",
     "empty_done": "Zatím nic nestaženo. Stažená videa se uchovávají ve složce {folder}, dokud je nesmažete.",
-    "empty_downloaded": "Zatím nic nestaženo. Stažená videa se uchovávají ve složce {folder}, dokud je nesmažete.",
+    "empty_downloaded": "Zatím nic nestaženo. Stažená videa zůstanou v aplikaci, dokud je nesmažete.",
     "empty_downloading": "Nic se nestahuje. Vyberte u videa Stáhnout a zařadí se sem do fronty.",
     "empty_season": "Stáhnout sezónu",
     "failed": "Stahování se nedokončilo. Zkuste to znovu.",

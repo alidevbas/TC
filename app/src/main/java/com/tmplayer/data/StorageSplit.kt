@@ -84,10 +84,9 @@ data class StorageSplit(
 
             // A video can be both, if it was watched and then downloaded. It belongs to the viewer
             // then, and counting it in both halves would have the figures overrun the total.
-            // The downloads that have not finished. Moving ones are whole and about to be in the
-            // folder, so they are left to the next measurement.
+            // The downloads that have not finished.
             val unfinished = OfflineDownloads.active.value.values
-                .filter { it.stage != OfflineDownloads.Stage.Moving && it.downloadedBytes > 0 }
+                .filter { it.downloadedBytes > 0 }
             val unfinishedIds = unfinished.map { it.fileId }.toSet()
             val cachedRecords = runCatching { settings.cachedVideosNow() }.getOrDefault(emptyList())
                 .filter { it.fileId !in keptIds && (it.chatId to it.messageId) !in keptMessages }

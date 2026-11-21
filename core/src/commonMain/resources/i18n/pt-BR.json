@@ -640,7 +640,7 @@
     "empty_cache_limit": "Nada aqui ainda. Os vídeos que você reproduz ficam aqui, até o espaço que você permitir em Configurações.",
     "empty_cached": "Nada aqui ainda. O último vídeo que você reproduziu fica aqui até você reproduzir o próximo.",
     "empty_done": "Nada baixado ainda. Os downloads ficam em {folder} até você excluí-los.",
-    "empty_downloaded": "Nada baixado ainda. Os downloads ficam em {folder} até você excluí-los.",
+    "empty_downloaded": "Nada baixado ainda. Os downloads ficam no aplicativo até você excluí-los.",
     "empty_downloading": "Nada sendo baixado. Escolha Baixar em um vídeo e ele entra na fila aqui.",
     "empty_season": "Baixar uma temporada",
     "failed": "O download não terminou. Tente de novo.",

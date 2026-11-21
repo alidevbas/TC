@@ -640,7 +640,7 @@
     "empty_cache_limit": "Noch nichts hier. Videos, die du abspielst, bleiben hier, bis zu dem Platz, den du in den Einstellungen erlaubst.",
     "empty_cached": "Noch nichts hier. Das zuletzt abgespielte Video bleibt hier, bis du das nächste abspielst.",
     "empty_done": "Noch nichts heruntergeladen. Downloads bleiben in {folder}, bis du sie löschst.",
-    "empty_downloaded": "Noch nichts heruntergeladen. Downloads bleiben in {folder}, bis du sie löschst.",
+    "empty_downloaded": "Noch nichts heruntergeladen. Downloads bleiben in der App, bis du sie löschst.",
     "empty_downloading": "Nichts wird heruntergeladen. Wähle bei einem Video „Herunterladen“, dann steht es hier in der Warteschlange.",
     "empty_season": "Eine Staffel herunterladen",
     "failed": "Der Download wurde nicht abgeschlossen. Versuche es erneut.",

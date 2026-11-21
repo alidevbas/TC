@@ -585,7 +585,6 @@ private fun cancelRow(s: Messages, entry: OfflineDownloads.Progress, run: () -> 
             OfflineDownloads.Stage.Failed -> s.gridCancelFailed
             OfflineDownloads.Stage.Offline -> s.gridCancelOffline
             OfflineDownloads.Stage.NoWifi -> s.gridCancelNoWifi
-            OfflineDownloads.Stage.Moving -> s.gridCancelRunning
             OfflineDownloads.Stage.Running -> s.gridCancelRunning
         },
         detail = when (entry.stage) {
@@ -597,7 +596,7 @@ private fun cancelRow(s: Messages, entry: OfflineDownloads.Progress, run: () -> 
         },
         // The ring round the button, for the download that is actually moving.
         progress = entry.fraction.takeIf {
-            entry.stage == OfflineDownloads.Stage.Running || entry.stage == OfflineDownloads.Stage.Moving
+            entry.stage == OfflineDownloads.Stage.Running
         },
     )
 }

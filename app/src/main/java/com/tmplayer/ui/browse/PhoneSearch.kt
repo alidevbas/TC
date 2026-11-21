@@ -31,7 +31,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -40,9 +39,8 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -227,13 +225,33 @@ internal fun PhoneSearchScreen(
 
     Box(Modifier.fillMaxSize().background(Tone.background)) {
         Column(Modifier.fillMaxSize().imePadding()) {
+            // The bar on top, where a search bar belongs: the results run under it, and the
+            // filters sit between the two once there is something to filter.
+            Row(
+                Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                SearchField(
+                    text = text,
+                    onText = onText,
+                    onSubmit = { keyboard?.hide(); onSubmit() },
+                    onVoice = onVoice,
+                    onClear = { clear(true) },
+                    modifier = Modifier.weight(1f).then(fieldModifier).focusRequester(focus),
+                )
+            }
+
+            // The filters once there is something to filter, or a filter is on.
+            if (query.isNotBlank() && (state.groups.isNotEmpty() || !state.filters.isDefault || state.sort != SearchSort.BestMatch)) {
+                FilterRow(state, onFilters = onFilters, onMore = { keyboard?.hide(); sheetOpen = true })
+            }
+
             Box(Modifier.weight(1f).fillMaxWidth()) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 8.dp),
             ) {
-                item(key = "top") { Spacer(Modifier.windowInsetsPadding(WindowInsets.statusBars).height(8.dp)) }
                 if (query.isBlank()) {
                     emptySearch(
                         chats = recentChats,
@@ -291,25 +309,6 @@ internal fun PhoneSearchScreen(
             }
             // A long run of results is one hold away from its end.
             FastScroller(listState)
-            }
-
-            // The filters once there is something to filter, or a filter is on.
-            if (query.isNotBlank() && (state.groups.isNotEmpty() || !state.filters.isDefault || state.sort != SearchSort.BestMatch)) {
-                FilterRow(state, onFilters = onFilters, onMore = { keyboard?.hide(); sheetOpen = true })
-            }
-
-            Row(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = BAR_MARGIN),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                SearchField(
-                    text = text,
-                    onText = onText,
-                    onSubmit = { keyboard?.hide(); onSubmit() },
-                    onVoice = onVoice,
-                    onClear = { clear(true) },
-                    modifier = Modifier.weight(1f).then(fieldModifier).focusRequester(focus),
-                )
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).imePadding().navigationBarsPadding().padding(bottom = BAR_HEIGHT + BAR_MARGIN + BAR_GAP))

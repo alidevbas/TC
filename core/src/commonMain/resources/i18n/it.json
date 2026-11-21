@@ -640,7 +640,7 @@
     "empty_cache_limit": "Ancora niente qui. I video che riproduci restano qui, fino allo spazio che consenti nelle Impostazioni.",
     "empty_cached": "Ancora niente qui. L'ultimo video che hai riprodotto resta qui finché non riproduci il successivo.",
     "empty_done": "Ancora nessun download. I download restano in {folder} finché non li elimini.",
-    "empty_downloaded": "Ancora nessun download. I download restano in {folder} finché non li elimini.",
+    "empty_downloaded": "Ancora nessun download. I download restano nell'app finché non li elimini.",
     "empty_downloading": "Nessun download in corso. Scegli Scarica su un video e finirà in coda qui.",
     "empty_season": "Scarica una stagione",
     "failed": "Il download non è terminato. Riprova.",

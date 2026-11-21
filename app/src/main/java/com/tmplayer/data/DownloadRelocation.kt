@@ -12,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -282,7 +281,6 @@ object DownloadRelocation {
 
     private suspend fun run(context: Context, settings: SettingsStore, destination: Destination, label: String): Outcome {
         OfflineDownloads.pauseAll(context)
-        awaitNothingMoving()
         val oldDownloadsDir = AndroidStorage.downloadsDir(context)
         val pending = StorageRelocationPlan.Pending(root = destination.key, oldCache = "", oldDownloads = oldDownloadsDir.path)
         settings.setDownloadRootPending(pending.encode())
@@ -400,22 +398,6 @@ object DownloadRelocation {
         else -> dir?.let { DiskSpace.read(context, it).freeBytes } ?: 0L
     }
 
-    /**
-     * Waits for a file [OfflineDownloads] is already moving into the current Downloads folder to
-     * land, so the move below never races it for the same file; gives up after a while rather than
-     * hang Settings on a move that is itself stuck (the file simply joins [toMove] next time).
-     */
-    private suspend fun awaitNothingMoving() {
-        var waited = 0L
-        while (
-            OfflineDownloads.active.value.values.any { it.stage == OfflineDownloads.Stage.Moving } &&
-            waited < AWAIT_MOVING_TIMEOUT_MS
-        ) {
-            delay(AWAIT_MOVING_STEP_MS)
-            waited += AWAIT_MOVING_STEP_MS
-        }
-    }
-
     /** The old Downloads folder, if the move left it empty. Anything in it, and it stays. */
     private fun removeIfEmpty(old: File, to: File) {
         if (StorageRelocationPlan.inside(to, old) || StorageRelocationPlan.inside(old, to)) return
@@ -423,6 +405,4 @@ object DownloadRelocation {
     }
 
     private const val TAG = "DownloadRelocation"
-    private const val AWAIT_MOVING_STEP_MS = 200L
-    private const val AWAIT_MOVING_TIMEOUT_MS = 30_000L
 }

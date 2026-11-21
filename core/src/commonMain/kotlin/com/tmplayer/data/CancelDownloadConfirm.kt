@@ -14,7 +14,7 @@ package com.tmplayer.data
 object CancelDownloadConfirm {
 
     fun needed(row: OfflineDownloads.Progress): Boolean =
-        row.stage == OfflineDownloads.Stage.Running || row.stage == OfflineDownloads.Stage.Moving
+        row.stage == OfflineDownloads.Stage.Running
 
     /** The download [fileId] as it stands now, or null when it is no longer on the queue. */
     fun liveRow(fileId: Int, active: Map<Int, OfflineDownloads.Progress>): OfflineDownloads.Progress? = active[fileId]

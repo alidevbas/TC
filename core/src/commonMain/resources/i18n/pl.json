@@ -640,7 +640,7 @@
     "empty_cache_limit": "Na razie nic tu nie ma. Odtwarzane nagrania zostają tutaj, w granicach miejsca ustawionego w Ustawieniach.",
     "empty_cached": "Na razie nic tu nie ma. Ostatnio odtworzone nagranie zostaje tutaj, dopóki nie odtworzysz następnego.",
     "empty_done": "Nic jeszcze nie pobrano. Pobrane pliki są w {folder}, dopóki ich nie usuniesz.",
-    "empty_downloaded": "Nic jeszcze nie pobrano. Pobrane pliki są w {folder}, dopóki ich nie usuniesz.",
+    "empty_downloaded": "Nic jeszcze nie pobrano. Pobrane pliki zostają w aplikacji, dopóki ich nie usuniesz.",
     "empty_downloading": "Nic się nie pobiera. Wybierz Pobierz przy filmie, a trafi tutaj do kolejki.",
     "empty_season": "Pobierz sezon",
     "failed": "Pobieranie się nie zakończyło. Spróbuj ponownie.",

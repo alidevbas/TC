@@ -2651,7 +2651,6 @@ private fun MediaArt(
                     OfflineDownloads.Stage.Paused -> s.gridStagePausedLong
                     OfflineDownloads.Stage.Offline, OfflineDownloads.Stage.Yielding -> s.gridStageWaiting
                     OfflineDownloads.Stage.NoWifi -> s.gridStageNoWifi
-                    OfflineDownloads.Stage.Moving -> s.gridStageMoving
                     OfflineDownloads.Stage.Failed -> s.gridStageFailed
                 },
                 corner,

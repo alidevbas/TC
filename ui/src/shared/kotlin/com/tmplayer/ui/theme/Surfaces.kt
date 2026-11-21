@@ -137,6 +137,10 @@ object Glass {
     val fillSoft: Color
         @Composable @ReadOnlyComposable get() = M3.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
 
+    /** The fill of a content card: between a chip and a panel, so a card reads as glass over the page. */
+    val fillCard: Color
+        @Composable @ReadOnlyComposable get() = M3.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+
     /** The specular sheen: bright at the top edge, gone by the middle, so the panel reads as glass. */
     val sheen: Brush
         @Composable @ReadOnlyComposable get() = Brush.verticalGradient(
@@ -167,3 +171,13 @@ fun Modifier.glassSurface(
     fill: Color = Glass.fill,
     shape: Shape = Floating.DialogShape,
 ): Modifier = clip(shape).background(fill).background(Glass.sheen, shape).border(glassBorder(), shape)
+
+/**
+ * A content card drawn as liquid glass: the card fill, lit by the specular sheen and edged with
+ * the glass hairline. For the cards on the Downloads page, the storage card and the rows, so the
+ * whole page reads as glass over the page behind it.
+ */
+@Composable
+fun Modifier.glassCard(
+    shape: Shape = Floating.DialogShape,
+): Modifier = glassSurface(fill = Glass.fillCard, shape = shape)

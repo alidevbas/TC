@@ -16,9 +16,9 @@ class CancelDownloadConfirmTest {
     private fun row(stage: OfflineDownloads.Stage) = OfflineDownloads.Progress(request, 400, 1000, stage)
 
     @Test
-    fun `a download being fetched or moved asks, every other stage goes at once`() {
+    fun `a download being fetched asks, every other stage goes at once`() {
         val asking = OfflineDownloads.Stage.entries.filter { CancelDownloadConfirm.needed(row(it)) }
-        assertEquals(setOf(OfflineDownloads.Stage.Running, OfflineDownloads.Stage.Moving), asking.toSet())
+        assertEquals(setOf(OfflineDownloads.Stage.Running), asking.toSet())
         assertFalse(CancelDownloadConfirm.needed(row(OfflineDownloads.Stage.Failed)))
         assertFalse(CancelDownloadConfirm.needed(row(OfflineDownloads.Stage.Queued)))
     }
