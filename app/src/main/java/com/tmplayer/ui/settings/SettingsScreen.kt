@@ -344,6 +344,7 @@ fun SettingsScreen(
     val downloadFirst by settings.downloadBeforePlaying.collectAsStateWithLifecycle(initialValue = false)
     val lowStorage by settings.lowStorageMode.collectAsStateWithLifecycle(initialValue = false)
     val removeAfterWatching by settings.removeAfterWatching.collectAsStateWithLifecycle(initialValue = false)
+    val autoFreeDownloads by settings.autoFreeDownloads.collectAsStateWithLifecycle(initialValue = true)
     val autoplayNext by settings.autoplayNext.collectAsStateWithLifecycle(initialValue = true)
     val playChatOrder by settings.playChatOrder.collectAsStateWithLifecycle(initialValue = false)
     val keepRepeat by settings.keepRepeat.collectAsStateWithLifecycle(initialValue = false)
@@ -1722,6 +1723,17 @@ fun SettingsScreen(
                             } else {
                                 prompt = Prompt.RemoveAfterWatching
                             }
+                        },
+                    )
+                }
+                item {
+                    ToggleRow(
+                        title = s.downloadsAutoFreeDownloads,
+                        subtitle = s.downloadsAutoFreeDownloadsBody,
+                        icon = TmIcons.Delete,
+                        checked = autoFreeDownloads,
+                        onToggle = {
+                            scope.launch { settings.setAutoFreeDownloads(!autoFreeDownloads) }
                         },
                     )
                 }

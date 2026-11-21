@@ -593,6 +593,8 @@
     "already_downloading": "Already downloading",
     "already_here": "{percent} already here",
     "already_in": "Already in Downloads",
+    "auto_free_downloads": "Auto-free downloads at the limit",
+    "auto_free_downloads_body": "When kept downloads pass 500 MB (200 MB on a television), the oldest watched ones are deleted. Unwatched videos are never deleted.",
     "auto_saved": "Auto-saved",
     "auto_saved_note": "Auto-saved videos are ones you played. They stay for a faster start next time, and the oldest go first. Keep one to hold on to it.",
     "cached": "Recently played",

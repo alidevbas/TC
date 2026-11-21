@@ -5,6 +5,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import com.tmplayer.data.AndroidLogSink
 import com.tmplayer.data.AndroidStorage
+import com.tmplayer.data.AutoFreeDownloads
 import com.tmplayer.data.AppLockSession
 import com.tmplayer.data.ChatGate
 import com.tmplayer.data.AppLocales
@@ -277,6 +278,21 @@ class App : Application() {
                 enabled = settings.removeAfterWatching,
                 watched = WatchedStore(this@App).watched,
                 downloads = { settings.downloadsNow() },
+                delete = { LocalDownloads.deleteAnyKind(settings, it) },
+            ).run()
+        }
+        // "Auto-free downloads at the limit": beside "Remove after watching", for the life of
+        // the process. The cap is the cache budget on this device, and only watched downloads
+        // go, oldest first. See [AutoFreeDownloads].
+        backgroundScope.launch {
+            val settings = SettingsStore(this@App)
+            AutoFreeDownloads(
+                enabled = settings.autoFreeDownloads,
+                watched = WatchedStore(this@App).watched,
+                downloads = settings.downloadHistory,
+                capBytes = AutoFreeDownloads.capBytes(com.tmplayer.data.FormFactor.isTv(this@App)),
+                busy = RemoveAfterWatching::isFetching,
+                playing = { record -> WatchCache.isPlaying(record.fileId) },
                 delete = { LocalDownloads.deleteAnyKind(settings, it) },
             ).run()
         }

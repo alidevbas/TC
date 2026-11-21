@@ -87,6 +87,7 @@ private val SAVE_MOBILE_DATA = booleanPreferencesKey("save_mobile_data")
 // anyone who has chosen; before that [MobileData.resolve] reads the two booleans.
 private val MOBILE_DATA = stringPreferencesKey("mobile_data")
 private val REMOVE_AFTER_WATCHING = booleanPreferencesKey("remove_after_watching")
+private val AUTO_FREE_DOWNLOADS = booleanPreferencesKey("auto_free_downloads")
 private val LOW_STORAGE_MODE = booleanPreferencesKey("low_storage_mode")
 // Android's chosen place for downloads (HX26): an absolute path to a volume's app-specific
 // folder, or blank for the default, internal storage. Left out of backups; see
@@ -1521,6 +1522,17 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
 
     suspend fun setRemoveAfterWatching(value: Boolean) {
         prefs.edit { it[REMOVE_AFTER_WATCHING] = value }
+    }
+
+    /**
+     * "Auto-free downloads at the limit": kept downloads hold at most the cache budget, and
+     * the oldest watched ones go first when they pass it. On by default, because the viewer
+     * asked for the freeing to be automatic. See [AutoFreeDownloads].
+     */
+    val autoFreeDownloads: Flow<Boolean> = read { it[AUTO_FREE_DOWNLOADS] ?: true }
+
+    suspend fun setAutoFreeDownloads(value: Boolean) {
+        prefs.edit { it[AUTO_FREE_DOWNLOADS] = value }
     }
 
     // ---- trickplay and Watch Next ------------------------------------------------------------
