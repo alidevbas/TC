@@ -286,6 +286,13 @@ internal fun HomePane(
     // unless Settings turned the row off and kept the carousel it feeds. Its "no chosen chats"
     // line shows either way, so the carousel's empty place is explained.
     val listed = remember(rows) { rows.filter { it !is HomeRow.Recent || it.asRow || it.noneChosen } }
+    // TC's category chips: the starred chats that have videos, in row order.
+    val categories = remember(rows) { categoriesOf(rows) }
+    // A picked chat that stopped being starred, or lost its videos, unpicks itself rather than
+    // leaving Home empty with no way back but the All chip.
+    LaunchedEffect(categories) {
+        if (pickedChat != -1L && categories.none { it.first == pickedChat }) pickedChat = -1L
+    }
     // The picked chat keeps only its cards; a row with nothing left is gone.
     val chatted = remember(listed, pickedChat) {
         if (pickedChat == -1L) listed else listed.mapNotNull { it.forChat(pickedChat) }
