@@ -919,6 +919,13 @@ private fun Root() {
         }
     }
 
+    // 1.0.4: an install that had "Keep video" chosen gets "Save space" once, so watching streams
+    // through the rolling window and deletes as it goes instead of downloading whole films.
+    // Runs once ever (the flag); a viewer who turns it back off afterwards is left alone.
+    LaunchedEffect(Unit) {
+        runCatching { settings.migrateStreamingToRoll() }
+    }
+
     // A kept video Telegram says is gone for good (deleted, its chat closed to this account, the
     // post edited into something else) leaves Continue watching, Watched and Watch later, unless
     // a download of it still plays, and the viewer is told (HX21). The answers come from TDLib's

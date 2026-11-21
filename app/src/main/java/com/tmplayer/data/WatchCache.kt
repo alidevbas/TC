@@ -3,7 +3,7 @@ package com.tmplayer.data
 import android.content.Context
 
 /**
- * The videos playing left behind, on Android: [WatchCacheRules] with the 200 MB cap rule, over
+ * The videos playing left behind, on Android: [WatchCacheRules] with the 500 MB cap rule, over
  * TDLib's cache directory as [AndroidPaths] has it, and the set of files a player has open.
  *
  * The rules themselves (who claims the disk, who gives it up, and what to do about the copies
@@ -21,7 +21,7 @@ object WatchCache {
      * The one set of rules for the process, built on first use.
      *
      * One instance, because the claim lock and the claims in flight have to be shared by every
-     * caller to mean anything. The phone and the TV keep cached videos under the 150 MB video cap
+     * caller to mean anything. The phone and the TV keep cached videos under the 375 MB video cap
      * ([CacheRule.UnderCap] with [CacheShelf.VIDEO_CAP_BYTES]), oldest played first, and
      * eviction does not look at [playing]: it never has here, and the claim of the video now
      * playing is what spares it.
@@ -43,7 +43,7 @@ object WatchCache {
 
     /**
      * Marks a video as one the cache is holding, and gives up the oldest ones it was holding
-     * before, so what is left fits under the 200 MB cap.
+     * before, so what is left fits under the 500 MB cap.
      *
      * Called at the top of every playback. Idempotent: opening the same video twice claims it
      * twice and deletes nothing. Three kinds of file survive it: the video being played, anything

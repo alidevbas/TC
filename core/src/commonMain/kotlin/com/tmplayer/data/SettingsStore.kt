@@ -283,6 +283,9 @@ private val DOWNLOAD_QUEUE = stringPreferencesKey("download_queue")
 /** Set once the downloads recorded before they had a folder of their own have been moved into it. */
 private val DOWNLOADS_MIGRATED = booleanPreferencesKey("downloads_migrated")
 
+/** Set once 1.0.4 has turned "Save space" on for an install that had "Keep video" chosen. */
+private val STREAMING_ROLL_MIGRATED = booleanPreferencesKey("streaming_roll_migrated")
+
 /** Set on every sign in, wiped by Sign out with the rest ([SettingsStore.wasSignedIn], HX23). */
 private val SIGNED_IN = booleanPreferencesKey("signed_in")
 private val SCREEN_ORIENTATION = stringPreferencesKey("screen_orientation")
@@ -3256,6 +3259,31 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
 
     suspend fun markDownloadsMigrated() {
         prefs.edit { it[DOWNLOADS_MIGRATED] = true }
+    }
+
+    /**
+     * Whether 1.0.4's streaming migration has run: an install that had "Keep video" chosen gets
+     * "Save space" once, so watching streams through the rolling window and deletes as it goes
+     * instead of downloading whole films (and the warm-up stops fetching the rest of a film
+     * behind the viewer). Set once, so a viewer who turns it back off afterwards is left alone.
+     */
+    suspend fun streamingRollMigratedNow(): Boolean = prefs.data.first()[STREAMING_ROLL_MIGRATED] ?: false
+
+    /**
+     * Turns "Save space" on once for an install that had it off, and marks the migration done.
+     *
+     * @return true when it flipped the setting (it was stored off); false when there was nothing
+     *   to flip: already migrated, or the setting was already on (stored or by default).
+     */
+    suspend fun migrateStreamingToRoll(): Boolean {
+        var flipped = false
+        prefs.edit {
+            if (it[STREAMING_ROLL_MIGRATED] == true) return@edit
+            flipped = it[LOW_STORAGE_MODE] == false
+            it[LOW_STORAGE_MODE] = true
+            it[STREAMING_ROLL_MIGRATED] = true
+        }
+        return flipped
     }
 
     private fun decodeDownloads(prefs: Preferences): List<ResumeRecord> = buildList {

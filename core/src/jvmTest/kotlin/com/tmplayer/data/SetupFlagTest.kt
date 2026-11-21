@@ -164,6 +164,27 @@ class SetupFlagTest {
     }
 
     @Test
+    fun `1_0_4 turns Save space on once for an install that had it off`() = runBlocking {
+        val settings = store()
+        settings.setLowStorageMode(false)
+        assertTrue(settings.migrateStreamingToRoll())
+        assertTrue("streaming rolls now", settings.lowStorageModeNow())
+        assertTrue(settings.streamingRollMigratedNow())
+        // Second run: nothing to do, and a viewer who turned it back off is left alone.
+        settings.setLowStorageMode(false)
+        assertFalse(settings.migrateStreamingToRoll())
+        assertFalse(settings.lowStorageModeNow())
+    }
+
+    @Test
+    fun `1_0_4 leaves an install that already saves space alone`() = runBlocking {
+        val settings = store()
+        assertFalse("nothing stored off to flip", settings.migrateStreamingToRoll())
+        assertTrue(settings.streamingRollMigratedNow())
+        assertTrue(settings.lowStorageModeNow())
+    }
+
+    @Test
     fun `the retired mini player switch is removed on first read and never read again`() = runBlocking {
         val settings = store()
         // Nothing stored: nothing to do, no crash.

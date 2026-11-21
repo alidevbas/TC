@@ -293,10 +293,10 @@ class CacheBatchTest {
 }
 
 /**
- * The ceiling is a flat 300 MB on every volume.
+ * The ceiling is a flat 500 MB on every volume.
  *
  * It used to be a share of the volume, which let a phone with room to spare keep up to 4 GB of
- * thumbnails and previews. This custom build caps the whole cache at 300 MB instead, so the size
+ * thumbnails and previews. This custom build caps the whole cache at 500 MB instead, so the size
  * of the disk no longer changes the answer.
  */
 class CacheCeilingTest {
@@ -326,35 +326,35 @@ class CacheCeilingTest {
     }
 
     @Test
-    fun `the video share is 225 MB on every volume`() {
-        assertEquals(225 * MB, CacheShelf.videoCeiling(128 * GB))
-        assertEquals(225 * MB, CacheShelf.videoCeiling(8 * GB))
+    fun `the video share is 375 MB on every volume`() {
+        assertEquals(375 * MB, CacheShelf.videoCeiling(128 * GB))
+        assertEquals(375 * MB, CacheShelf.videoCeiling(8 * GB))
         assertEquals(CacheShelf.VIDEO_CAP_BYTES, CacheShelf.videoCeiling(0))
     }
 
     @Test
-    fun `the pictures share is 30 MB on every volume`() {
-        assertEquals(30 * MB, CacheShelf.nonVideoCeiling(128 * GB))
-        assertEquals(30 * MB, CacheShelf.nonVideoCeiling(8 * GB))
+    fun `the pictures share is 50 MB on every volume`() {
+        assertEquals(50 * MB, CacheShelf.nonVideoCeiling(128 * GB))
+        assertEquals(50 * MB, CacheShelf.nonVideoCeiling(8 * GB))
         assertEquals(CacheShelf.NON_VIDEO_CAP_BYTES, CacheShelf.nonVideoCeiling(0))
     }
 
     @Test
-    fun `the posters share is 30 MB on every volume`() {
-        assertEquals(30 * MB, CacheShelf.posterCeiling(128 * GB))
-        assertEquals(30 * MB, CacheShelf.posterCeiling(8 * GB))
+    fun `the posters share is 50 MB on every volume`() {
+        assertEquals(50 * MB, CacheShelf.posterCeiling(128 * GB))
+        assertEquals(50 * MB, CacheShelf.posterCeiling(8 * GB))
         assertEquals(CacheShelf.POSTER_CAP_BYTES, CacheShelf.posterCeiling(0))
     }
 
     @Test
-    fun `the subtitles share is 15 MB on every volume`() {
-        assertEquals(15 * MB, CacheShelf.subtitleCeiling(128 * GB))
-        assertEquals(15 * MB, CacheShelf.subtitleCeiling(8 * GB))
+    fun `the subtitles share is 25 MB on every volume`() {
+        assertEquals(25 * MB, CacheShelf.subtitleCeiling(128 * GB))
+        assertEquals(25 * MB, CacheShelf.subtitleCeiling(8 * GB))
         assertEquals(CacheShelf.SUBTITLE_CAP_BYTES, CacheShelf.subtitleCeiling(0))
     }
 
     @Test
-    fun `the four shares together are the 300 MB budget, not one each`() {
+    fun `the four shares together are the 500 MB budget, not one each`() {
         assertEquals(
             CacheShelf.CACHE_CAP_BYTES,
             CacheShelf.VIDEO_CAP_BYTES + CacheShelf.NON_VIDEO_CAP_BYTES +
