@@ -217,7 +217,7 @@ private fun ChangeList(points: List<String>, tv: Boolean, modifier: Modifier = M
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scrolls = scroll.maxValue > 0
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     val fade = Tone.text
     val thumb = Tone.muted.copy(alpha = 0.45f)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl

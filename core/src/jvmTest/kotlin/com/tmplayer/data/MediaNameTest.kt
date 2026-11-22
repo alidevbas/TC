@@ -20,6 +20,40 @@ class MediaNameTest {
     }
 
     @Test
+    fun `reads a year written in Arabic-Indic digits`() {
+        val parsed = parse("فيلم الرعب ٢٠٢٤.mp4")
+        assertEquals("فيلم الرعب", parsed.title)
+        assertEquals(2024, parsed.year)
+        assertEquals(2022, parse("Night Train ٢٠٢٢ 1080p.mkv").year)
+    }
+
+    @Test
+    fun `reads a year written in Extended Arabic-Indic digits`() {
+        val parsed = parse("فيلم الرعب ۲۰۲۴.mp4")
+        assertEquals("فيلم الرعب", parsed.title)
+        assertEquals(2024, parsed.year)
+    }
+
+    @Test
+    fun `reads an episode number written in Arabic-Indic digits`() {
+        val parsed = parse("Harbour Notes S01E٠٤ 1080p.mkv")
+        assertEquals(1, parsed.season)
+        assertEquals(4, parsed.episode)
+    }
+
+    @Test
+    fun `a name that declares itself a film`() {
+        assertTrue(MediaName.declaresFilm("Night Train Full Movie.mp4"))
+        assertTrue(MediaName.declaresFilm("Night.Train.Full.Movie.mkv"))
+        assertTrue(MediaName.declaresFilm("فيلم الرعب.mp4"))
+        assertFalse(MediaName.declaresFilm("Full Movie Reviews.mp4"))
+        assertFalse(MediaName.declaresFilm("Full Movie.mp4"))
+        assertFalse(MediaName.declaresFilm("فيلم.mp4"))
+        assertFalse(MediaName.declaresFilm("Night Train 2024 1080p.mkv"))
+        assertFalse(MediaName.declaresFilm(""))
+    }
+
+    @Test
     fun `a file of two episodes opens on the first and knows its last`() {
         for (name in listOf("Harbour.Notes.S01E01E02.1080p.mkv", "Harbour.Notes.S01E01-E02.1080p.mkv")) {
             val parsed = parse(name)

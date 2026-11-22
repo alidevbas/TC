@@ -11,24 +11,26 @@
       than that comes back to the user with a corner sliced off. The old mark drew the whole
       player tile edge to edge and lost its corners in both places; the tile is now the background
       layer's job, and the foreground carries only the screen, the play triangle and the progress
-      bar that the mark has always been about.
+      bar that the mark has always been about. The colours are the BitChord palette: a white tile
+      with a black screen on the black ground, and the Apple Music red (#FA2D48) as the spot
+      accent on the played bar and its dot, with the iOS grey (#8E8E93) for what is left to play.
     -->
     <path
-        android:fillColor="#3A3A46"
+        android:fillColor="#FFFFFF"
         android:pathData="M36,33 H72 A5,5 0 0 1 77,38 V60 A5,5 0 0 1 72,65 H36 A5,5 0 0 1 31,60 V38 A5,5 0 0 1 36,33 Z" />
     <path
-        android:fillColor="#0E0E12"
+        android:fillColor="#000000"
         android:pathData="M36,34.5 H72 A3.5,3.5 0 0 1 75.5,38 V60 A3.5,3.5 0 0 1 72,63.5 H36 A3.5,3.5 0 0 1 32.5,60 V38 A3.5,3.5 0 0 1 36,34.5 Z" />
     <path
-        android:fillColor="#EDEDF2"
+        android:fillColor="#FFFFFF"
         android:pathData="M48,40.5 L65,49 L48,57.5 Z" />
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#FA2D48"
         android:pathData="M36.5,70 H55.5 A2.5,2.5 0 0 1 55.5,75 H36.5 A2.5,2.5 0 0 1 36.5,70 Z" />
     <path
-        android:fillColor="#3A3A46"
+        android:fillColor="#8E8E93"
         android:pathData="M66.5,70 H71.5 A2.5,2.5 0 0 1 71.5,75 H66.5 A2.5,2.5 0 0 1 66.5,70 Z" />
     <path
-        android:fillColor="#EDEDF2"
+        android:fillColor="#FA2D48"
         android:pathData="M56.5,72.5 A5.5,5.5 0 1 1 67.5,72.5 A5.5,5.5 0 1 1 56.5,72.5 Z" />
 </vector>

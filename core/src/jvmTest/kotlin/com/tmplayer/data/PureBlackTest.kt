@@ -94,7 +94,7 @@ class PureBlackTest {
     }
 
     @Test
-    fun `the accent is Telegram blue until one is picked, and outlives a sign out`() = runBlocking {
+    fun `the default accent until one is picked, and outlives a sign out`() = runBlocking {
         assertEquals(Accent.Telegram, settings.accent.first())
         assertEquals(Accent.Telegram, Accent.from("Nonsense"))
         assertEquals(Accent.Custom, Accent.entries.last())

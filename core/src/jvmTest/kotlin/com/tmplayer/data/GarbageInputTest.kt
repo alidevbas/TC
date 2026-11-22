@@ -523,6 +523,7 @@ class GarbageInputTest {
             survive("MediaName.parse", text) { MediaName.parse(text); MediaName.parse(text, text) }
             survive("MediaName.spellingKey", text) { MediaName.spellingKey(text) }
             survive("MediaName.pack", text) { MediaName.parse(text).let { it.pack; it.packSeason } }
+            survive("MediaName.declaresFilm", text) { MediaName.declaresFilm(text) }
             survive("MetaLinks.read", text) { com.tmplayer.online.MetaLinks.read(text, text, null) }
             survive("MetaQuery.of link", text) {
                 com.tmplayer.online.MetaQuery.of(text, "imdb.com/title/tt0111161 $text")

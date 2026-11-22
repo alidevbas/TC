@@ -195,7 +195,7 @@ private fun SessionCard(session: AccountSession, s: Messages, nowSec: Long, acti
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(if (session.current) Tone.accent.copy(alpha = 0.10f) else Tone.surfaceHigh)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),

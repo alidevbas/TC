@@ -1760,7 +1760,7 @@ private fun TouchRecentSearches(
             // Plain words on the panel, no box each: the panel already says these go together.
             Row(
                 Modifier
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(12.dp))
                     .clickable(role = Role.Button) { onPick(recent) }
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

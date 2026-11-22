@@ -2895,7 +2895,7 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
         }
     }
 
-    /** The accent colour; see [Accent]. Telegram blue until one is picked. */
+    /** The accent colour; see [Accent]. The default accent until one is picked. */
     val accent: Flow<Accent> = read { Accent.from(it[ACCENT]) }
 
     suspend fun setAccent(value: Accent) {

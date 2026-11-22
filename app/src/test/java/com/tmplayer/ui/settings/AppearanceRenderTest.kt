@@ -89,7 +89,7 @@ class AppearanceRenderTest {
             save("appearance-$form-pure-black.png", activity)
 
             // The accent swatches under the theme: Red picked, then Monochrome on pure black.
-            assertTrue("the swatches are named for a screen reader", descriptions(activity).containsAll(listOf("Telegram blue", "Monochrome")))
+            assertTrue("the swatches are named for a screen reader", descriptions(activity).containsAll(listOf("Default", "Monochrome")))
             runBlocking { settings.setAccent(Accent.Red); settings.setPureBlack(false) }
             idle(1_000)
             save("appearance-$form-accent-red.png", activity)

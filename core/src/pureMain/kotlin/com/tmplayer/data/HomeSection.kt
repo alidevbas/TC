@@ -18,11 +18,18 @@ fun MediaItem.isSeriesForSection(): Boolean = parsedName.isSeries
 
 /**
  * Whether a bare name reads as a film, for a resume or saved line that keeps no file: a year and
- * no episode marker, the same shape [SeriesShelf.isFilm] asks of a file.
+ * no episode marker, the same shape [SeriesShelf.isFilm] asks of a file, or a name that declares
+ * itself a film ([MediaName.declaresFilm]) or carries release markers. [durationSec] is the
+ * line's length where it is kept (0 when unknown): a feature length with a title specific enough
+ * to name it counts too, as it does for a file, and a short file with markers is a clip.
  */
-fun isFilmName(title: String): Boolean {
+fun isFilmName(title: String, durationSec: Int = 0): Boolean {
     val name = MediaName.parse(title)
-    return !name.isSeries && name.extra == null && name.year != null && name.title.isNotBlank()
+    if (name.isSeries || name.extra != null || name.title.isBlank()) return false
+    if (name.year != null) return true
+    if (EpisodeCopies.markers(title).isNotEmpty() && (durationSec <= 0 || durationSec >= SameVideo.SHORT_SEC)) return true
+    if (MediaName.declaresFilm(title)) return true
+    return durationSec >= SeriesShelf.FILM_MIN_SEC && name.titleKey.contains(' ')
 }
 
 /** Whether a bare name reads as a show episode. */
@@ -41,14 +48,14 @@ fun HomeSection.matches(entry: ShelfEntry): Boolean = when (this) {
 /** Whether a resume line belongs in [section], judged by its title alone. */
 fun HomeSection.matchesRecord(record: ResumeRecord): Boolean = when (this) {
     HomeSection.All -> true
-    HomeSection.Movies -> isFilmName(record.title)
+    HomeSection.Movies -> isFilmName(record.title, record.durationSec)
     HomeSection.Series -> isSeriesName(record.title)
 }
 
 /** Whether a watch later line belongs in [section]. A whole show saved as one line is a show. */
 fun HomeSection.matchesRecord(record: WatchLaterRecord): Boolean = when (this) {
     HomeSection.All -> true
-    HomeSection.Movies -> !record.isShow && isFilmName(record.fileName.ifBlank { record.title })
+    HomeSection.Movies -> !record.isShow && isFilmName(record.fileName.ifBlank { record.title }, record.durationSec)
     HomeSection.Series -> record.isShow || isSeriesName(record.fileName.ifBlank { record.title })
 }
 

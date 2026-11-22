@@ -36,7 +36,7 @@ import com.tmplayer.ui.theme.Tone
 @Composable
 fun AppearancePreview(modifier: Modifier = Modifier) {
     val s = LocalStrings.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     Row(
         modifier
             .fillMaxWidth()

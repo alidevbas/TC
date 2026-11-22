@@ -288,9 +288,13 @@ object MediaName {
 
     private fun read(text: String, maxYear: Int): Read {
         val stripped = stripDecoration(text)
+        // Years and episode numbers written in Arabic-Indic digits ("فيلم ٢٠٢٤") read as their
+        // Latin ones, so the year and the episode rules below see them: the digits are the same
+        // numbers, only the script differs. A title that keeps such a digit shows the Latin one.
+        val digitised = normaliseDigits(stripped)
         // Separators are interchangeable: the same release shows up dot-separated on one tracker
         // and space-separated on another.
-        var normalised = spaced(stripped).trim()
+        var normalised = spaced(digitised).trim()
         if (normalised.isEmpty()) return Read(ParsedName("", null), "")
 
         // "Trailer - Night Train (2024)": the word in front says what the file is, the rest names it.
@@ -434,6 +438,43 @@ object MediaName {
             "sample" in text -> ExtraKind.Sample
             else -> ExtraKind.Extra
         }
+    }
+
+    /**
+     * [text] with its Arabic-Indic digits (U+0660 to U+0669) and Extended Arabic-Indic digits
+     * (U+06F0 to U+06F9) as Latin ones, so a year or an episode number written in them reads as
+     * the same number: "٢٠٢٤" is 2024, "٠٤" is 04. Letters are left alone.
+     */
+    private fun normaliseDigits(text: String): String {
+        if (text.none { it in '\u0660'..'\u0669' || it in '\u06F0'..'\u06F9' }) return text
+        return buildString(text.length) {
+            for (char in text) {
+                when (char) {
+                    in '\u0660'..'\u0669' -> append('0' + (char - '\u0660'))
+                    in '\u06F0'..'\u06F9' -> append('0' + (char - '\u06F0'))
+                    else -> append(char)
+                }
+            }
+        }
+    }
+
+    /**
+     * Whether [text] declares itself a film rather than just naming one: "Full Movie" after its
+     * title ("Night Train Full Movie", "Night Train Full.Movie"), or a leading "فيلم", the Arabic
+     * word for a film, with a title after it ("فيلم الرعب"). A name that is only the declaration
+     * ("Full Movie", "فيلم") names nothing and does not count, and neither does the phrase
+     * opening a longer name ("Full Movie Reviews").
+     */
+    fun declaresFilm(text: String): Boolean {
+        val tidy = spaced(stripDecoration(stripExtension(text))).trim()
+        if (tidy.isEmpty()) return false
+        FULL_MOVIE.find(tidy)?.let { match ->
+            if (match.range.first > 0 && clean(tidy.substring(0, match.range.first)).isNotEmpty()) return true
+        }
+        // "فيلم" with a title after it: the word is the declaration, the rest is the film.
+        val first = tidy.substringBefore(' ')
+        if (first == "فيلم" && tidy.length > first.length) return true
+        return false
     }
 
     /**
@@ -942,6 +983,9 @@ object MediaName {
     )
 
     private val CLOSING = setOf(')', ']', '}')
+
+    /** "Full Movie" or "FullMovie", wherever in the name it stands ([declaresFilm]). */
+    private val FULL_MOVIE = Regex("""\bfull\s?movie\b""", RegexOption.IGNORE_CASE)
 
     private val ARTICLES = setOf("", "the", "a", "an")
 

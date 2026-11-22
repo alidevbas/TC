@@ -1,6 +1,7 @@
 package com.tmplayer.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -9,13 +10,13 @@ class HomeSectionTest {
 
     private var nextId = 1L
 
-    private fun video(chatId: Long, fileName: String, date: Int = nextId.toInt()) = MediaItem(
+    private fun video(chatId: Long, fileName: String, date: Int = nextId.toInt(), durationSec: Int = 60) = MediaItem(
         chatId = chatId,
         messageId = nextId++,
         fileId = 1,
         title = fileName,
         sizeBytes = 1,
-        durationSec = 60,
+        durationSec = durationSec,
         mimeType = "video/mp4",
         thumbnailFileId = 0,
         miniThumbnail = null,
@@ -130,11 +131,103 @@ class HomeSectionTest {
     }
 
     @Test
-    fun `a film named without a year belongs to all only`() {
+    fun `a bare title with nothing to go on belongs to all only`() {
         val unnamed = video(1, "Dune.mp4")
         val row = HomeRow.Recent(listOf(ShelfEntry.File(unnamed)), loaded = true)
         assertNull(row.filteredFor(HomeSection.Movies))
         assertNull(row.filteredFor(HomeSection.Series))
         assertEquals(row, row.filteredFor(HomeSection.All))
+    }
+
+    @Test
+    fun `a year-less film with release markers joins movies`() {
+        val film = video(1, "Night Train 1080p HDRip.mkv", durationSec = 5400)
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(film)), loaded = true)
+        val movies = row.filteredFor(HomeSection.Movies) as HomeRow.Recent
+        assertEquals(listOf("media-${film.id}"), movies.entries.map { it.key })
+        assertNull(row.filteredFor(HomeSection.Series))
+    }
+
+    @Test
+    fun `a year-less film of unknown length with release markers joins movies`() {
+        val film = video(1, "Night Train 720p.mkv", durationSec = 0)
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(film)), loaded = true)
+        val movies = row.filteredFor(HomeSection.Movies) as HomeRow.Recent
+        assertEquals(listOf("media-${film.id}"), movies.entries.map { it.key })
+    }
+
+    @Test
+    fun `a short clip with release markers stays out of movies`() {
+        val clip = video(1, "Match Highlights 1080p.mp4", durationSec = 300)
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(clip)), loaded = true)
+        assertNull(row.filteredFor(HomeSection.Movies))
+        assertNull(row.filteredFor(HomeSection.Series))
+    }
+
+    @Test
+    fun `a file that says full movie joins movies`() {
+        val film = video(1, "Night Train Full Movie.mp4")
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(film)), loaded = true)
+        val movies = row.filteredFor(HomeSection.Movies) as HomeRow.Recent
+        assertEquals(listOf("media-${film.id}"), movies.entries.map { it.key })
+    }
+
+    @Test
+    fun `a film named in Arabic joins movies`() {
+        val dated = video(1, "فيلم الرعب ٢٠٢٤.mp4")
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(dated)), loaded = true)
+        val movies = row.filteredFor(HomeSection.Movies) as HomeRow.Recent
+        assertEquals(listOf("media-${dated.id}"), movies.entries.map { it.key })
+        val plain = video(1, "فيلم الرعب.mp4")
+        val plainRow = HomeRow.Recent(listOf(ShelfEntry.File(plain)), loaded = true)
+        val plainMovies = plainRow.filteredFor(HomeSection.Movies) as HomeRow.Recent
+        assertEquals(listOf("media-${plain.id}"), plainMovies.entries.map { it.key })
+    }
+
+    @Test
+    fun `a feature length film with no year and no markers joins movies`() {
+        val film = video(1, "The Night Train.mp4", durationSec = 5400)
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(film)), loaded = true)
+        val movies = row.filteredFor(HomeSection.Movies) as HomeRow.Recent
+        assertEquals(listOf("media-${film.id}"), movies.entries.map { it.key })
+    }
+
+    @Test
+    fun `thirty minutes is not feature length`() {
+        val video = video(1, "The Night Train.mp4", durationSec = 1800)
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(video)), loaded = true)
+        assertNull(row.filteredFor(HomeSection.Movies))
+    }
+
+    @Test
+    fun `a one word title however long stays out of movies`() {
+        val video = video(1, "Dune.mp4", durationSec = 5400)
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(video)), loaded = true)
+        assertNull(row.filteredFor(HomeSection.Movies))
+    }
+
+    @Test
+    fun `an episode with release markers stays out of movies`() {
+        val episode = video(1, "Show Name S01E01 1080p.mkv", durationSec = 2700)
+        val row = HomeRow.Recent(listOf(ShelfEntry.File(episode)), loaded = true)
+        assertNull(row.filteredFor(HomeSection.Movies))
+        val series = row.filteredFor(HomeSection.Series) as HomeRow.Recent
+        assertEquals(listOf("media-${episode.id}"), series.entries.map { it.key })
+    }
+
+    @Test
+    fun `bare names read as films by their markers and declarations`() {
+        assertTrue(isFilmName("Night Train 1080p"))
+        assertTrue(isFilmName("Night Train Full Movie"))
+        assertTrue(isFilmName("فيلم الرعب ٢٠٢٤"))
+        assertTrue(isFilmName("The Night Train", durationSec = 5400))
+        assertFalse(isFilmName("Dune"))
+        assertFalse(isFilmName("The Night Train", durationSec = 1800))
+        assertFalse(isFilmName("Match Highlights 1080p", durationSec = 300))
+        assertFalse(isFilmName(""))
+        assertFalse(isFilmName("2024"))
+        assertFalse(isFilmName("S01E01"))
+        assertFalse(isFilmName("   "))
+        assertFalse(isFilmName("Full Movie Reviews"))
     }
 }

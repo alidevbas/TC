@@ -137,6 +137,14 @@ object SeriesShelf {
     const val FEATURE_SEC = 20 * 60
 
     /**
+     * A file at least this long, with a title specific enough to name it, reads as a film even
+     * with no year and no release markers: most films run 80 minutes or more, and a 45 minute
+     * floor keeps lectures and short clips out while still catching shorter features. A shorter
+     * feature with no year needs its markers or its declaration to say it is one.
+     */
+    const val FILM_MIN_SEC = 45 * 60
+
+    /**
      * The parse a file is grouped by: the title the viewer gave it ([VideoCorrection.title]), else
      * its name first and its caption second ([MediaItem.parsedName], read once per item). With
      * [trustCaption] false the caption is left out: a line the chat puts under every post says
@@ -572,8 +580,13 @@ object SeriesShelf {
     /**
      * Whether [item] is a film, which a grid draws as a 2:3 poster card: several copies or pieces of
      * one film, or a release name (or the viewer's own title) that states a year and no episode.
-     * Everything else, a clip, a lecture, a screen recording, a trailer or a file named by its
-     * caption, is a video and stays a wide card that shows what the file is.
+     * A film with no year still counts when it says so another way: its name carries release
+     * markers (a resolution or a codec), it declares itself ([MediaName.declaresFilm]: "Full
+     * Movie", a leading "فيلم"), or it runs feature length with a title specific enough to name
+     * it. A short file with markers is a clip, not a film, and a lone episode, a trailer or a
+     * file named by its caption stays a video. Everything else, a clip, a lecture, a screen
+     * recording, a trailer or a file named by its caption, is a video and stays a wide card that
+     * shows what the file is.
      */
     fun isFilm(item: MediaItem): Boolean {
         if (item.extra != null) return false
@@ -583,7 +596,20 @@ object SeriesShelf {
         // The item's own reading where the name is its file's: Home sorts and folds by this, and
         // reading the name afresh each time held a TV stick's main thread (1.28.0).
         val name = if (renamed != null) MediaName.parse(renamed) else item.parsedName
-        return !name.isSeries && name.extra == null && name.year != null && name.title.isNotBlank()
+        if (name.isSeries || name.extra != null || name.title.isBlank()) return false
+        if (name.year != null) return true
+        val markers = if (renamed != null) EpisodeCopies.markers(renamed) else item.nameMarkers
+        // Release markers name how the copy was made, which a clip rarely states; a short file
+        // that states them is still a clip (a highlights reel, a scene), and a file whose length
+        // is unknown (0, sent as a document) is given the benefit of the doubt.
+        if (markers.isNotEmpty() && (item.durationSec <= 0 || item.durationSec >= SameVideo.SHORT_SEC)) return true
+        val declared = if (renamed != null) renamed else item.nameForParsing
+        if (MediaName.declaresFilm(declared)) return true
+        // Feature length with a title specific enough to name it: the same bar [filmKeyOf] sets
+        // for a film without a year (two words or more), so a one word title, however long, stays
+        // a video.
+        if (item.durationSec >= FILM_MIN_SEC && name.titleKey.contains(' ')) return true
+        return false
     }
 
     /** Whether [entry] is drawn as a poster: a show, or a film ([isFilm]). */

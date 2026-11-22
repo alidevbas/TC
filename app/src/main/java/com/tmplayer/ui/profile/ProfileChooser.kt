@@ -131,9 +131,9 @@ private fun ProfileTile(
         Box(
             modifier
                 .size(size)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(colour)
-                .border(if (focused) 3.dp else 0.dp, Tone.text, RoundedCornerShape(16.dp))
+                .border(if (focused) 3.dp else 0.dp, Tone.text, RoundedCornerShape(12.dp))
                 .clickable(interactionSource = interactions, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {
@@ -172,9 +172,9 @@ private fun ProfileAddTile(
         Box(
             modifier
                 .size(size)
-                .clip(RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(12.dp))
                 .background(Tone.surface)
-                .border(if (focused) 3.dp else 2.dp, if (focused) Tone.text else Tone.outline, RoundedCornerShape(16.dp))
+                .border(if (focused) 3.dp else 2.dp, if (focused) Tone.text else Tone.outline, RoundedCornerShape(12.dp))
                 .clickable(interactionSource = interactions, role = Role.Button, onClick = onClick),
             contentAlignment = Alignment.Center,
         ) {

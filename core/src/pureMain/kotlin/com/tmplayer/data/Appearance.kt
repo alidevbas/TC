@@ -128,9 +128,10 @@ enum class UiScale(val factor: Float, private val labelText: () -> String) {
  * focus fill, switches, progress and the selected tab. The ground, the surfaces and the text stay
  * the theme's own. Stored by name, like [ThemeChoice].
  *
- * [Telegram] is the default and is exactly the palette the app always had. The rest are tuned for
- * a video app on a dark and a light ground, and [Monochrome] is the one with no hue at all. On an
- * Android phone that takes its colours from the wallpaper, the wallpaper wins.
+ * [Telegram] is the default and is the theme's own palette, with no hue of its own: white in
+ * the dark, black in daylight. The rest are tuned for a video app on a dark and a light ground,
+ * and [Monochrome] is the one with no hue at all. On an Android phone that takes its colours
+ * from the wallpaper, the wallpaper wins.
  *
  * @property label the colour's name, for a screen reader and a desktop tooltip only: the swatches
  * show no words

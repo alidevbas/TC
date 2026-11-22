@@ -258,7 +258,7 @@ fun ColorScheme.withAccent(accent: Accent, dark: Boolean): ColorScheme {
 }
 
 /**
- * The accents other than Telegram blue, whose roles are [TmSchemes.Dark] and [TmSchemes.Light]
+ * The accents other than the default, whose roles are [TmSchemes.Dark] and [TmSchemes.Light]
  * themselves.
  *
  * Built as Material 3 tonal palettes are, from a seed's hue with CIELAB lightness as the tone: in
@@ -478,7 +478,7 @@ fun TmMaterialTheme(
     dark: Boolean,
     /** Dark on a true black ground ([TmSchemes.Black]); only with [dark]. */
     black: Boolean = false,
-    /** The accent colour, Telegram blue unless the viewer picked another. */
+    /** The accent colour, the default unless the viewer picked another. */
     accent: Accent = Accent.Default,
     /** The viewer's own colour as ARGB, used when [accent] is [Accent.Custom]. */
     customAccent: Int? = null,
