@@ -39,9 +39,10 @@ class IptvCatalog(
     private val lock = Mutex()
     private var pickedGenre = ""
 
-    /** Reads the stored feeds and fetches their genre squares once. */
+    /** Reads the stored feeds (seeding the built-in one first) and fetches their genre squares. */
     fun start() {
         scope.launch {
+            runCatching { BuiltInFeed.seedIfEmpty(store) }
             runCatching {
                 val list = store.accountsNow()
                 synchronized(accounts) {

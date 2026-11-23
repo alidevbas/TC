@@ -192,6 +192,15 @@ android {
         // Donation links and the support window, all behind one switch (SupportReminder.enabled).
         // The Google Play build (-PtmPlay=true, see playBuild above) sets this to false: Play does
         // not allow donation links that bypass its billing.
+        // The built-in feed: one Xtream account compiled into the APK, so the app connects
+        // directly with no sign-in. Empty strings leave the feature out entirely.
+        val iptvBase = localProps.getProperty("IPTV_BASE") ?: System.getenv("IPTV_BASE") ?: ""
+        val iptvUser = localProps.getProperty("IPTV_USER") ?: System.getenv("IPTV_USER") ?: ""
+        val iptvPass = localProps.getProperty("IPTV_PASS") ?: System.getenv("IPTV_PASS") ?: ""
+        buildConfigField("String", "IPTV_BASE", "\"$iptvBase\"")
+        buildConfigField("String", "IPTV_USER", "\"$iptvUser\"")
+        buildConfigField("String", "IPTV_PASS", "\"$iptvPass\"")
+
         buildConfigField("boolean", "SUPPORT_LINKS", "${!playBuild}")
 
         // The update check and the APK install that follows it, off in the F-Droid build (see

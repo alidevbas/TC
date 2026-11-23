@@ -9,18 +9,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.tmplayer.BuildConfig
+import com.tmplayer.iptv.BuiltInFeed
+import com.tmplayer.iptv.IptvAccount
 import com.tmplayer.iptv.IptvGenresRow
 import com.tmplayer.iptv.IptvHomeBridge
 import com.tmplayer.iptv.IptvStore
 
 /**
  * The bottom bar's genre squares, wired to the one catalog: an empty feed draws nothing, so a
- * viewer without one sees exactly the bar that was there before.
+ * viewer without one sees exactly the bar that was there before. The account compiled into
+ * this build (BuildConfig's IPTV fields) is seeded on first run, so the app connects directly.
  */
 @Composable
 fun IptvGenresBar() {
     val context = LocalContext.current
-    val catalog = remember(context) { IptvHomeBridge.catalog(IptvStore(context)) }
+    val catalog = remember(context) {
+        BuiltInFeed.provider = {
+            val base = BuildConfig.IPTV_BASE.trim()
+            val user = BuildConfig.IPTV_USER.trim()
+            val pass = BuildConfig.IPTV_PASS.trim()
+            if (base.isBlank() || user.isBlank() || pass.isBlank()) null
+            else IptvAccount(
+                id = "builtin",
+                kind = IptvAccount.Kind.Xtream,
+                label = "Feed",
+                baseUrl = base.trimEnd('/'),
+                username = user,
+                password = pass,
+            )
+        }
+        val store = IptvStore(context)
+        IptvHomeBridge.catalog(store)
+    }
     val genres by IptvHomeBridge.genres.collectAsState()
     val picked by IptvHomeBridge.picked.collectAsState()
     IptvGenresRow(
