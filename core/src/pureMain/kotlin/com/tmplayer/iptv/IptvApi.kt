@@ -3,7 +3,7 @@ package com.tmplayer.iptv
 import com.tmplayer.online.HttpRequest
 import com.tmplayer.online.HttpTransport
 import com.tmplayer.online.RateLimiter
-import com.tmplayer.online.UrlConnectionTransport
+import com.tmplayer.online.defaultTransport
 import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
@@ -23,8 +23,8 @@ sealed interface IptvReply<out T> {
  * a bad answer is an empty list, never an exception out.
  */
 class IptvApi(
-    private val http: HttpTransport = UrlConnectionTransport,
-    private val limiter: RateLimiter = RateLimiter(400) { delay(it) },
+    private val http: HttpTransport = defaultTransport,
+    private val limiter: RateLimiter = RateLimiter(400, System::currentTimeMillis) { delay(it) },
     private val userAgent: String = "TMPlayer",
 ) {
 

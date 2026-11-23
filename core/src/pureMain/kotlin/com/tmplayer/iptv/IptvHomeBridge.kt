@@ -40,6 +40,11 @@ object IptvHomeBridge {
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
+    /** The accounts the catalog holds, for a title's MediaItem build. */
+    private var accounts: Map<String, IptvAccount> = emptyMap()
+
+    private fun account(id: String): IptvAccount? = accounts[id]
+
     /** Built once per process from the app's own [IptvStore]; later calls return the same one. */
     fun catalog(store: IptvStore, api: IptvApi = IptvApi()): IptvCatalog {
         catalogRef?.let { return it }
@@ -49,11 +54,19 @@ object IptvHomeBridge {
             catalogRef = made
             made.start()
             scope.launch {
+                store.accounts.collect { list -> accounts = list.associateBy { it.id } }
+            }
+            scope.launch {
                 made.titles.collect { titles ->
                     val genre = made.pickedKey()
                     _rows.value = if (titles.isEmpty() || genre.isBlank()) emptyList() else {
                         val name = _genres.value.firstOrNull { keyOf(it) == genre }?.name ?: genre
-                        listOf(HomeRow.Feed(genre, name, titles.map { it.toMediaItem() }))
+                        // Each title as the app's own MediaItem, its stream address in externalUrl.
+                        val items = titles.mapNotNull { title ->
+                            val account = account(title.account) ?: return@mapNotNull null
+                            IptvMedia.item(account, title)
+                        }
+                        listOf(HomeRow.Feed(genre, name, items))
                     }
                 }
             }

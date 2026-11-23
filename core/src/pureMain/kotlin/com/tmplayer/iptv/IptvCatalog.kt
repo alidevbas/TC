@@ -43,7 +43,10 @@ class IptvCatalog(
         scope.launch {
             runCatching {
                 val list = store.accountsNow()
-                synchronized(accounts) { accounts.clear(); accounts.addAll(list.associateBy { it.id }) }
+                synchronized(accounts) {
+                    accounts.clear()
+                    accounts.putAll(list.associateBy { it.id })
+                }
                 if (list.isEmpty()) {
                     _genres.value = emptyList()
                 } else {
