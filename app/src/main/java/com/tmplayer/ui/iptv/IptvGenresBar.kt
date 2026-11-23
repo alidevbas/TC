@@ -20,10 +20,13 @@ import com.tmplayer.iptv.IptvStore
  * The bottom bar's genre squares, wired to the one catalog: an empty feed draws nothing, so a
  * viewer without one sees exactly the bar that was there before. The account compiled into
  * this build (BuildConfig's IPTV fields) is seeded on first run, so the app connects directly.
+ * A direct build carries its feed inside: the squares bar is left out and Home carries the
+ * titles by itself.
  */
 @Composable
 fun IptvGenresBar() {
     val context = LocalContext.current
+    val direct = remember { BuiltInFeed.account() != null }
     val catalog = remember(context) {
         BuiltInFeed.provider = {
             val base = BuildConfig.IPTV_BASE.trim()
@@ -42,6 +45,7 @@ fun IptvGenresBar() {
         val store = IptvStore(context)
         IptvHomeBridge.catalog(store)
     }
+    if (direct) return
     val genres by IptvHomeBridge.genres.collectAsState()
     val picked by IptvHomeBridge.picked.collectAsState()
     IptvGenresRow(

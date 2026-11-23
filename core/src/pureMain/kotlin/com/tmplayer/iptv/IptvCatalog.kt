@@ -53,8 +53,15 @@ class IptvCatalog(
                     _genres.value = emptyList()
                 } else {
                     refreshGenres(list)
+                    // Open a square by itself so Home carries the feed's titles at once, with
+                    // no tap and no squares bar: the last one picked, else the first Movies
+                    // square, else the first square of any section.
                     val last = store.lastGenre.first()
-                    if (last.isNotBlank()) pick(last)
+                    val chosen = last.takeIf { key ->
+                        key.isNotBlank() && _genres.value.any { genreKey(it) == key }
+                    } ?: _genres.value.firstOrNull { it.section == IptvGenre.Section.Movies }
+                        ?: _genres.value.firstOrNull()
+                    chosen?.let { pick(genreKey(it)) }
                 }
             }
         }
