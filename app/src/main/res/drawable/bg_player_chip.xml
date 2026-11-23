@@ -6,9 +6,35 @@
   video rather than as part of the app. A rounded, slightly translucent slab is what a viewer
   recognises as an overlay, and letting a little of the frame through is what tells them the video
   is still running underneath it.
+
+  Liquid Glass layering: a thin dark fill the frame shines through, a specular sheen lit along the
+  top edge and gone by the middle, and a hairline outline so the pill keeps its edge over a bright
+  scene. Text drawn on it keeps its contrast against the dark fill in both themes.
 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android"
-    android:shape="rectangle">
-    <solid android:color="#CC101014" />
-    <corners android:radius="22dp" />
-</shape>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The translucent fill: the frame carries it, the fill keeps text readable. -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#B3101014" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <!-- The specular sheen: bright at the top edge, gone by the middle. -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#38FFFFFF"
+                android:centerColor="#0DFFFFFF"
+                android:endColor="#00000000" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+    <!-- The hairline outline: keeps the pill's edge over any scene. -->
+    <item>
+        <shape android:shape="rectangle">
+            <stroke android:width="1dp" android:color="#4DFFFFFF" />
+            <corners android:radius="22dp" />
+        </shape>
+    </item>
+</layer-list>
