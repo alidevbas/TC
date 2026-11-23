@@ -5,8 +5,8 @@ import com.tmplayer.online.HttpTransport
 import com.tmplayer.online.RateLimiter
 import com.tmplayer.online.defaultTransport
 import kotlinx.coroutines.delay
-import org.json.JSONArray
-import org.json.JSONObject
+import com.tmplayer.json.JSONArray
+import com.tmplayer.json.JSONObject
 
 /**
  * Why a feed call gave nothing, sorted into what the screens tell apart. Mirrors the online

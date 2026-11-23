@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.distinctUntilChanged
-import org.json.JSONArray
-import org.json.JSONObject
+import com.tmplayer.json.JSONArray
+import com.tmplayer.json.JSONObject
 
 /**
  * The feeds the viewer added, one line each. Accounts never leave this device: only the id,

@@ -1,7 +1,7 @@
 package com.tmplayer.iptv
 
-import org.json.JSONArray
-import org.json.JSONObject
+import com.tmplayer.json.JSONArray
+import com.tmplayer.json.JSONObject
 
 /**
  * One external feed inside the app: an Xtream Codes panel, or a relay API (fasel style) that
