@@ -57,10 +57,10 @@ class IptvCatalog(
                     // no tap and no squares bar: the last one picked, else the first Movies
                     // square, else the first square of any section.
                     val last = store.lastGenre.first()
-                    val chosen: IptvGenre? = last.takeIf { key ->
-                        key.isNotBlank() && _genres.value.any { genreKey(it) == key }
-                    } ?: _genres.value.firstOrNull { it.section == IptvGenre.Section.Movies }
-                        ?: _genres.value.firstOrNull()
+                    val chosen: IptvGenre? =
+                        _genres.value.firstOrNull { genreKey(it) == last && last.isNotBlank() }
+                            ?: _genres.value.firstOrNull { it.section == IptvGenre.Section.Movies }
+                            ?: _genres.value.firstOrNull()
                     chosen?.let { pick(genreKey(it)) }
                 }
             }
