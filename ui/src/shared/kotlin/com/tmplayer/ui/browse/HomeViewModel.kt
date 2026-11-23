@@ -300,6 +300,13 @@ class HomeViewModel(
 
     private val chatsAsked = HashSet<Long>()
 
+    /**
+     * The feed rows Home draws under its own ([com.tmplayer.iptv.IptvCatalog]): the picked
+     * genre's titles, one [com.tmplayer.data.HomeRow.Feed] per account whose square is open.
+     * Empty when no feed is saved, which costs Home nothing at all.
+     */
+    val iptvRows: StateFlow<List<HomeRow>> = IptvHomeBridge.rows
+
     /** The rows [rememberHomeRows] built last, drawn again at once when Home comes back. */
     var lastRows: List<HomeRow> = emptyList()
         internal set
@@ -1175,7 +1182,11 @@ fun rememberHomeRows(
         if (built.isNotEmpty() || recent != null || !autoPick) model.rowsSettled = true
     }
     PrefetchHomeArt(rows, model)
-    return rows
+    // The feeds' picked rows (a genre square pressed), after the Telegram rows: the same build,
+    // so Home draws them among its own. A feed with no titles yet shows none, never a placeholder.
+    val feeds by model.iptvRows.collectAsState()
+    val all = if (feeds.isEmpty()) rows else rows + feeds
+    return all
 }
 
 /**

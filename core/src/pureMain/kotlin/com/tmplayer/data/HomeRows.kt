@@ -40,6 +40,20 @@ sealed interface HomeRow {
     }
 
     /**
+     * A feed's titles ([com.tmplayer.iptv]): a category's films, shows or live channels, shown
+     * among Home's own rows. [genre] is the category square's key, [genreName] its name for the
+     * heading. Built only when something is in it, like [NewEpisodes].
+     */
+    data class Feed(
+        val genre: String,
+        val genreName: String,
+        val items: List<MediaItem>,
+    ) : HomeRow {
+        override val key: String get() = "feed-$genre"
+        override val total: Int get() = items.size
+    }
+
+    /**
      * @param more the chat's fetched videos that the row does not show, newest first.
      * @param complete false when Telegram has more of this chat than was fetched for the row.
      * @param fetched how many of the chat's videos were fetched, within the size limits.

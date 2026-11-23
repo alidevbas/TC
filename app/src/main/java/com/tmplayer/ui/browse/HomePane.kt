@@ -851,6 +851,20 @@ internal fun HomePane(
                                 }
                             }
                             is HomeRow.Chat -> ShelfRows(row.entries, watch, touch, isFirst, first, { row.title }, onPlay, onHoldMedia, start, end, rowTiles, seeAllEnd) { opened.open(it) }
+                            is HomeRow.Feed -> TileRow(start, end, rowTiles) {
+                                items(row.items, key = { "f-${row.genre}-${it.messageId}" }) { item ->
+                                    MediaCard(
+                                        item = item,
+                                        watched = null,
+                                        onClick = { onPlay(item, row.genreName) },
+                                        onLongClick = { onHoldMedia(item, row.genreName) },
+                                        dense = touch,
+                                        needsInternet = false,
+                                        modifier = Modifier.width(wideWidth(touch))
+                                            .then(if (isFirst && item === row.items.first()) Modifier.focusRequester(first) else Modifier),
+                                    )
+                                }
+                            }
                             is HomeRow.Recent -> if (row.noneChosen) {
                                 com.tmplayer.ui.browse.HomeNoneChosenCard(
                                     start = start,

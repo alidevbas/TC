@@ -307,6 +307,9 @@ internal fun TouchNavHost(
                     onProfile = retap(TouchDestination.Profile, nav.onSettings),
                     hazeState = hazeState,
                     modifier = Modifier.padding(bottom = navigationBar),
+                    // The feed's squares above the pill, gone when no feed is saved (IptvGenresRow
+                    // draws nothing for an empty list): a picture per category, its titles on Home.
+                    genreSquares = { com.tmplayer.ui.iptv.IptvGenresBar() },
                 )
             }
 
@@ -548,6 +551,8 @@ private fun BottomTabs(
     onProfile: () -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
+    /** The feed's squares over the tab pill: one picture per category, pressing one opens its titles ([com.tmplayer.iptv]). */
+    genreSquares: (@Composable () -> Unit)? = null,
 ) {
     val s = LocalStrings.current
     val reduced = rememberReducedMotion() || Motion.reduced
@@ -561,6 +566,40 @@ private fun BottomTabs(
     }
     Box(
         modifier
+            .fillMaxWidth()
+            .widthIn(max = 480.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            // The feed's squares, above the pill: one picture per category, gone when no feed is saved.
+            genreSquares?.invoke()
+            TabPill(current, downloading, onHome, onSearch, onDownloads, onProfile, hazeState)
+        }
+    }
+}
+
+@Composable
+private fun TabPill(
+    current: TouchDestination?,
+    downloading: Int,
+    onHome: () -> Unit,
+    onSearch: () -> Unit,
+    onDownloads: () -> Unit,
+    onProfile: () -> Unit,
+    hazeState: HazeState,
+) {
+    val s = LocalStrings.current
+    val reduced = rememberReducedMotion() || Motion.reduced
+    // Chats is the page beside Home, so Home stays lit while it is up.
+    val index = when (current) {
+        TouchDestination.Home, TouchDestination.Chats -> 0
+        TouchDestination.Search -> 1
+        TouchDestination.Downloads -> 2
+        TouchDestination.Profile -> 3
+        null -> null
+    }
+    Box(
+        Modifier
             .fillMaxWidth()
             .widthIn(max = 480.dp)
             .height(TAB_BAR_HEIGHT)

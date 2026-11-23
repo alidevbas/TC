@@ -505,6 +505,9 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
 
     private var fileId = 0
 
+    /** A feed's stream address ([com.tmplayer.iptv.IptvMedia]), played directly; empty for a Telegram file. */
+    private var externalUrl = ""
+
     /**
      * The video's file in the Downloads folder, when it is a download, and then the whole of
      * playback comes from it: no TDLib stream, no room check, no claim on the cache, no connection.
@@ -2306,6 +2309,8 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     /** The video's own fields, from the intent that opened it or the one [continueUnseen] set. */
     private fun readItem(from: Intent) {
         fileId = from.getIntExtra(EXTRA_FILE_ID, 0)
+        // A feed's own stream (IptvMedia): plays from its address directly, no Telegram file behind it.
+        externalUrl = from.getStringExtra(EXTRA_EXTERNAL_URL).orEmpty()
         // A turn is about one file: the next video starts upright.
         pictureRotation = PictureRotation.NONE
         playerVolumeHinted = false
@@ -2375,8 +2380,30 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
      * runs in [itemScope], which a change of video cancels.
      */
     private fun openItem() {
-        if (fileId <= 0) {
+        if (fileId <= 0 && externalUrl.isBlank()) {
             showError(L.playerNothingToPlay, retryable = false)
+            return
+        }
+        // A feed's stream: the network is the only source, so the Wi-Fi wake matters as a stream's.
+        // Everything else on this path works the same: the artwork, the watched mark, the episodes.
+        if (externalUrl.isNotBlank()) {
+            startCacheWatch()
+            statusTitle.text = mediaTitle.ifBlank { L.playerOpening }
+            showStatus(L.playerConnecting)
+            showArtwork()
+            statusMeta?.text = chatTitle.ifBlank { mediaSubtitle }
+            statusMeta?.visibility =
+                if (statusMeta?.text.isNullOrBlank()) View.GONE else View.VISIBLE
+            itemScope.launch { autoplayNext = runCatching { settings.autoplayNextNow() }.getOrDefault(true) }
+            if (hasMessage()) {
+                itemScope.launch {
+                    onWatchedList = runCatching { watchedStore.isWatched(chatId, messageId) }.getOrDefault(false)
+                }
+            }
+            itemScope.launch {
+                val session = Td.awaitAuthorizedSession()
+                startPlayback(session.client)
+            }
             return
         }
 
@@ -3022,7 +3049,11 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             built.addListener(playerListener)
             // A plain file for a download, which the default data source reads directly; the TDLib
             // stream for everything else, carrying its type so the right reader is tried first.
-            val source = joinedSource ?: downloadedVideo?.uri()
+            // A feed's own address (com.tmplayer.iptv) plays straight from the network: the http
+            // reader is in the default data source, and HLS gets the playlist one when the mime
+            // says it is one (IptvMedia sets application/x-mpegURL).
+            val source = externalUrl.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+                ?: joinedSource ?: downloadedVideo?.uri()
                 ?: tdFileUri(fileId, streamType(mediaMime, mediaFileName))
             // A stream also holds the Wi-Fi up while it plays, which matters once the screen is
             // off and the sound plays on ([PlaybackService]); a file on the disk needs only the CPU.
@@ -10694,6 +10725,12 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     companion object {
         private const val EXTRA_FILE_ID = "file_id"
 
+        /** A feed's stream address ([com.tmplayer.iptv.IptvMedia]), played directly; absent for a Telegram file. */
+        private const val EXTRA_EXTERNAL_URL = "external_url"
+
+        /** The feed title's poster, for the artwork while nothing has decoded yet. */
+        private const val EXTRA_POSTER_URL = "external_poster"
+
         /** `SystemClock.elapsedRealtime()` when Play was pressed, for the start timing log. */
         private const val EXTRA_PRESSED_AT = "pressed_at"
 
@@ -11032,6 +11069,10 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 // A film's other copies go with it, for the player's copy button.
                 if (item.versions.size > 1) CopyHandoff.offer(item.versions, mapOf(item.chatId to chatTitle).filterValues { it.isNotBlank() })
                 putExtra(EXTRA_FILE_ID, item.fileId)
+                // A feed's stream (IptvMedia): the address travels with the intent, and the player
+                // opens it directly, no Telegram file behind it. Poster across too, for the artwork.
+                if (item.externalUrl.isNotBlank()) putExtra(EXTRA_EXTERNAL_URL, item.externalUrl)
+                if (item.externalPoster.isNotBlank()) putExtra(EXTRA_POSTER_URL, item.externalPoster)
                 putExtra(EXTRA_PRESSED_AT, SystemClock.elapsedRealtime())
                 putExtra(EXTRA_SIZE, item.sizeBytes)
                 putExtra(EXTRA_DURATION, item.durationSec)
