@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.tmplayer.data.MediaItem
 import com.tmplayer.data.Thumbnails
+import com.tmplayer.iptv.IptvApi
 
 /**
  * A poster for a feed square or tile: fetched once through [fetchPoster], decoded and kept by
@@ -62,7 +63,7 @@ fun IptvPoster(url: String, size: Dp, modifier: Modifier = Modifier, fallbackLet
 
 /** The poster's bytes as a file for the cache, fetched on the caller's IO dispatcher. */
 private suspend fun fetchPoster(url: String): java.io.File? {
-    val bytes = IptvApi.fetchBytes(url) ?: return null
+    val bytes = IptvApi().fetchBytes(url) ?: return null
     return runCatching {
         java.io.File.createTempFile("iptv_poster", ".img").apply {
             writeBytes(bytes)

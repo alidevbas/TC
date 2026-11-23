@@ -3052,7 +3052,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             // A feed's own address (com.tmplayer.iptv) plays straight from the network: the http
             // reader is in the default data source, and HLS gets the playlist one when the mime
             // says it is one (IptvMedia sets application/x-mpegURL).
-            val source = externalUrl.takeIf { it.isNotBlank() }?.let { Uri.parse(it) }
+            val source = externalUrl.takeIf { it.isNotBlank() }?.let { android.net.Uri.parse(it) }
                 ?: joinedSource ?: downloadedVideo?.uri()
                 ?: tdFileUri(fileId, streamType(mediaMime, mediaFileName))
             // A stream also holds the Wi-Fi up while it plays, which matters once the screen is

@@ -2129,7 +2129,7 @@ private fun Root() {
                         when (row) {
                             is HomeRow.Chat -> homeViewModel.request(row.chatId)
                             is HomeRow.Recent -> homeViewModel.requestRecent()
-                            is HomeRow.Feed -> iptvSeen.add(row.genre)
+                            is HomeRow.Feed -> Unit // The bridge fetches on its own; nothing asked here.
                             is HomeRow.Continue, is HomeRow.WatchLater, is HomeRow.Listed, is HomeRow.NewEpisodes -> Unit
                         }
                     },
