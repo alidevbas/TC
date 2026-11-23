@@ -51,7 +51,8 @@ class IptvCatalog(
                     _genres.value = emptyList()
                 } else {
                     refreshGenres(list)
-                    store.lastGenre.first().takeIf { it.isNotBlank() }?.let { pick(it) }
+                    val last = store.lastGenre.first()
+                    if (last.isNotBlank()) pick(last)
                 }
             }
         }
