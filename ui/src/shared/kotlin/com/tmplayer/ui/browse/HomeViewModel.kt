@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tmplayer.data.ChatRepository
+import com.tmplayer.iptv.IptvHomeBridge
 import com.tmplayer.data.ChatSummary
 import com.tmplayer.data.FeedLane
 import com.tmplayer.data.FeedMerge
