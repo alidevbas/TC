@@ -62,6 +62,18 @@ class IptvCatalog(
                             ?: _genres.value.firstOrNull { it.section == IptvGenre.Section.Movies }
                             ?: _genres.value.firstOrNull()
                     chosen?.let { pick(genreKey(it)) }
+                    // Fill the relay search results once at start, so the search pane is not
+                    // empty before the viewer types anything.
+                    val relays = list.filter { it.kind == IptvAccount.Kind.Relay }
+                    if (relays.isNotEmpty() && _searchResults.value.isEmpty()) {
+                        _searching.value = true
+                        val found = ArrayList<IptvTitle>()
+                        for (relay in relays) {
+                            found += runCatching { api.relaySearch(relay, "") }.getOrDefault(emptyList())
+                        }
+                        _searchResults.value = found
+                        _searching.value = false
+                    }
                 }
             }
         }
@@ -120,7 +132,9 @@ class IptvCatalog(
             _loading.value = true
             val fetched = runCatching {
                 when {
-                    genre.categoryId == SEARCH_ID -> emptyList()
+                    // A relay square is the search square: opened by itself it lists the
+                    // relay's latest answers, so the feed shows content with no query typed.
+                    genre.categoryId == SEARCH_ID -> api.relaySearch(account, "")
                     genre.section == IptvGenre.Section.Movies -> api.xtreamMovies(account, genre.categoryId)
                     genre.section == IptvGenre.Section.Series -> api.xtreamSeriesList(account, genre.categoryId)
                     else -> api.xtreamLive(account, genre.categoryId)

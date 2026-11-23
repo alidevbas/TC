@@ -201,6 +201,13 @@ android {
         buildConfigField("String", "IPTV_USER", "\"$iptvUser\"")
         buildConfigField("String", "IPTV_PASS", "\"$iptvPass\"")
 
+        // The fasel relay compiled in: a base URL and its token, so the app's relay feed works
+        // with no setup. Empty fields leave it out.
+        val faselBase = localProps.getProperty("FASEL_BASE") ?: System.getenv("FASEL_BASE") ?: ""
+        val faselToken = localProps.getProperty("FASEL_TOKEN") ?: System.getenv("FASEL_TOKEN") ?: ""
+        buildConfigField("String", "FASEL_BASE", "\"$faselBase\"")
+        buildConfigField("String", "FASEL_TOKEN", "\"$faselToken\"")
+
         buildConfigField("boolean", "SUPPORT_LINKS", "${!playBuild}")
 
         // The update check and the APK install that follows it, off in the F-Droid build (see

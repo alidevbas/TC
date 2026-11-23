@@ -67,6 +67,8 @@ jobs:
             echo "IPTV_BASE=${{ secrets.IPTV_BASE }}"
             echo "IPTV_USER=${{ secrets.IPTV_USER }}"
             echo "IPTV_PASS=${{ secrets.IPTV_PASS }}"
+            echo "FASEL_BASE=${{ secrets.FASEL_BASE }}"
+            echo "FASEL_TOKEN=${{ secrets.FASEL_TOKEN }}"
           } > local.properties
 
       - name: Restore the release keystore from secrets

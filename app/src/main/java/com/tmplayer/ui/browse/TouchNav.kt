@@ -941,10 +941,9 @@ internal val ACTIONS_HEIGHT = 48.dp
 /** The key a page reports under when nothing names it, which is the page outside any host. */
 internal const val DEFAULT_PAGE = "page"
 
-// The tab bar floats as glass: the haze blur does the depth, so the drop shadow stays a soft
-// anchor rather than the heavy shadow a hard-edged pill would need (Liquid Glass rule: blur and
-// specular edges, not shadows).
-internal val BAR_SHADOW = 4.dp
+// The tab bar floats as glass: the haze blur and the specular edge carry all the depth, and a
+// drop shadow would break the glass read (Liquid Glass rule: no shadows at all).
+internal val BAR_SHADOW = 0.dp
 private val POPOVER_WIDTH = 208.dp
 internal val POPOVER_ROW = 48.dp
 

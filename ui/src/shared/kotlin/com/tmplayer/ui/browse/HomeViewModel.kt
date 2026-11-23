@@ -1186,6 +1186,9 @@ fun rememberHomeRows(
     // The feeds' picked rows (a genre square pressed), after the Telegram rows: the same build,
     // so Home draws them among its own. A feed with no titles yet shows none, never a placeholder.
     val feeds by model.iptvRows.collectAsState()
+    // A build carrying its feed inside shows that feed and nothing else: the viewer opened the app
+    // for it, so Home does not put Telegram rows above it or wait for a chat list to draw.
+    if (com.tmplayer.iptv.BuiltInFeed.account() != null && feeds.isNotEmpty()) return feeds
     val all = if (feeds.isEmpty()) rows else rows + feeds
     return all
 }

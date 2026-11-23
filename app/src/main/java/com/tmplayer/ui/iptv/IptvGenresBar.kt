@@ -29,18 +29,30 @@ fun IptvGenresBar() {
     val direct = remember { BuiltInFeed.account() != null }
     val catalog = remember(context) {
         BuiltInFeed.provider = {
-            val base = BuildConfig.IPTV_BASE.trim()
-            val user = BuildConfig.IPTV_USER.trim()
-            val pass = BuildConfig.IPTV_PASS.trim()
-            if (base.isBlank() || user.isBlank() || pass.isBlank()) null
-            else IptvAccount(
-                id = "builtin",
-                kind = IptvAccount.Kind.Xtream,
-                label = "Feed",
-                baseUrl = base.trimEnd('/'),
-                username = user,
-                password = pass,
-            )
+            val faselBase = BuildConfig.FASEL_BASE.trim()
+            val faselToken = BuildConfig.FASEL_TOKEN.trim()
+            if (faselBase.isNotBlank() && faselToken.isNotBlank()) {
+                IptvAccount(
+                    id = "builtin",
+                    kind = IptvAccount.Kind.Relay,
+                    label = "Feed",
+                    baseUrl = faselBase.trimEnd('/'),
+                    token = faselToken,
+                )
+            } else {
+                val base = BuildConfig.IPTV_BASE.trim()
+                val user = BuildConfig.IPTV_USER.trim()
+                val pass = BuildConfig.IPTV_PASS.trim()
+                if (base.isBlank() || user.isBlank() || pass.isBlank()) null
+                else IptvAccount(
+                    id = "builtin",
+                    kind = IptvAccount.Kind.Xtream,
+                    label = "Feed",
+                    baseUrl = base.trimEnd('/'),
+                    username = user,
+                    password = pass,
+                )
+            }
         }
         val store = IptvStore(context)
         IptvHomeBridge.catalog(store)
