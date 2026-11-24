@@ -98,10 +98,7 @@
         android:supportsRtl="true"
         android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.TMPlayer"
-        android:usesCleartextTraffic="true">
-        <!-- Cleartext on: a feed's panel (an IPTV host) is an http address the player reads
-             directly; every other fetch of the app is https and loses nothing by it. -->
+        android:theme="@style/Theme.TMPlayer">
 
         <!--
           Sentry ships a ContentProvider that starts the SDK before Application.onCreate, which is

@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.tmplayer.data.ChatRepository
-import com.tmplayer.iptv.IptvHomeBridge
 import com.tmplayer.data.ChatSummary
 import com.tmplayer.data.FeedLane
 import com.tmplayer.data.FeedMerge
@@ -300,13 +299,6 @@ class HomeViewModel(
     val ownChats: StateFlow<List<ChatSummary>> = _own.asStateFlow()
 
     private val chatsAsked = HashSet<Long>()
-
-    /**
-     * The feed rows Home draws under its own ([com.tmplayer.iptv.IptvCatalog]): the picked
-     * genre's titles, one [com.tmplayer.data.HomeRow.Feed] per account whose square is open.
-     * Empty when no feed is saved, which costs Home nothing at all.
-     */
-    val iptvRows: StateFlow<List<HomeRow>> = IptvHomeBridge.rows
 
     /** The rows [rememberHomeRows] built last, drawn again at once when Home comes back. */
     var lastRows: List<HomeRow> = emptyList()
@@ -1183,14 +1175,7 @@ fun rememberHomeRows(
         if (built.isNotEmpty() || recent != null || !autoPick) model.rowsSettled = true
     }
     PrefetchHomeArt(rows, model)
-    // The feeds' picked rows (a genre square pressed), after the Telegram rows: the same build,
-    // so Home draws them among its own. A feed with no titles yet shows none, never a placeholder.
-    val feeds by model.iptvRows.collectAsState()
-    // A build carrying its feed inside shows that feed and nothing else: the viewer opened the app
-    // for it, so Home does not put Telegram rows above it or wait for a chat list to draw.
-    if (com.tmplayer.iptv.BuiltInFeed.account() != null && feeds.isNotEmpty()) return feeds
-    val all = if (feeds.isEmpty()) rows else rows + feeds
-    return all
+    return rows
 }
 
 /**

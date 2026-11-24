@@ -307,9 +307,6 @@ internal fun TouchNavHost(
                     onProfile = retap(TouchDestination.Profile, nav.onSettings),
                     hazeState = hazeState,
                     modifier = Modifier.padding(bottom = navigationBar),
-                    // The feed's squares above the pill, gone when no feed is saved (IptvGenresRow
-                    // draws nothing for an empty list): a picture per category, its titles on Home.
-                    genreSquares = { com.tmplayer.ui.iptv.IptvGenresBar() },
                 )
             }
 
@@ -551,8 +548,6 @@ private fun BottomTabs(
     onProfile: () -> Unit,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
-    /** The feed's squares over the tab pill: one picture per category, pressing one opens its titles ([com.tmplayer.iptv]). */
-    genreSquares: (@Composable () -> Unit)? = null,
 ) {
     val s = LocalStrings.current
     val reduced = rememberReducedMotion() || Motion.reduced
@@ -566,40 +561,6 @@ private fun BottomTabs(
     }
     Box(
         modifier
-            .fillMaxWidth()
-            .widthIn(max = 480.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            // The feed's squares, above the pill: one picture per category, gone when no feed is saved.
-            genreSquares?.invoke()
-            TabPill(current, downloading, onHome, onSearch, onDownloads, onProfile, hazeState)
-        }
-    }
-}
-
-@Composable
-private fun TabPill(
-    current: TouchDestination?,
-    downloading: Int,
-    onHome: () -> Unit,
-    onSearch: () -> Unit,
-    onDownloads: () -> Unit,
-    onProfile: () -> Unit,
-    hazeState: HazeState,
-) {
-    val s = LocalStrings.current
-    val reduced = rememberReducedMotion() || Motion.reduced
-    // Chats is the page beside Home, so Home stays lit while it is up.
-    val index = when (current) {
-        TouchDestination.Home, TouchDestination.Chats -> 0
-        TouchDestination.Search -> 1
-        TouchDestination.Downloads -> 2
-        TouchDestination.Profile -> 3
-        null -> null
-    }
-    Box(
-        Modifier
             .fillMaxWidth()
             .widthIn(max = 480.dp)
             .height(TAB_BAR_HEIGHT)
@@ -941,9 +902,7 @@ internal val ACTIONS_HEIGHT = 48.dp
 /** The key a page reports under when nothing names it, which is the page outside any host. */
 internal const val DEFAULT_PAGE = "page"
 
-// The tab bar floats as glass: the haze blur and the specular edge carry all the depth, and a
-// drop shadow would break the glass read (Liquid Glass rule: no shadows at all).
-internal val BAR_SHADOW = 0.dp
+internal val BAR_SHADOW = 8.dp
 private val POPOVER_WIDTH = 208.dp
 internal val POPOVER_ROW = 48.dp
 

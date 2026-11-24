@@ -10,21 +10,6 @@ package com.tmplayer.data
  */
 enum class HomeSection { All, Movies, Series }
 
-/**
- * Whether a feed title ([com.tmplayer.iptv], its media kind unknown to the section) belongs in
- * [this] section, read off its name: an episode's title says which season and episode it is.
- */
-fun HomeSection.matchesFeedItem(item: MediaItem): Boolean = when (this) {
-    HomeSection.All -> true
-    HomeSection.Movies -> !item.isFeedEpisode
-    HomeSection.Series -> item.isFeedEpisode
-}
-
-/** Whether a feed title names an episode (a series' hour) rather than a film or a channel. */
-private val MediaItem.isFeedEpisode: Boolean
-    get() = externalUrl.isNotBlank() &&
-        Regex("S\\d{1,2}\\s*E\\d{1,2}|الحلقة|موسم", RegexOption.IGNORE_CASE).containsMatchIn(title)
-
 /** Whether [item] is a film for the Movies view. */
 fun MediaItem.isFilmForSection(): Boolean = SeriesShelf.isFilm(this)
 
@@ -117,12 +102,6 @@ fun HomeRow.filteredFor(section: HomeSection): HomeRow? {
             val kept = entries.filter { section.matches(it) }
             if (kept.isEmpty()) null else copy(entries = kept)
         }
-        // A feed's titles all carry one chat id (their account's), so the section's own match
-        // decides: Movies keeps the films and live channels, Series the shows' episodes.
-        is HomeRow.Feed -> {
-            val kept = items.filter { section.matchesFeedItem(it) }
-            if (kept.isEmpty()) null else copy(items = kept)
-        }
     }
 }
 
@@ -184,7 +163,6 @@ fun HomeRow.forChat(chatId: Long): HomeRow? = when (this) {
         val kept = episodes.filter { it.item.chatId == chatId }
         if (kept.isEmpty()) null else copy(episodes = kept)
     }
-    is HomeRow.Feed -> if (items.isNotEmpty() && items.first().chatId == chatId) this else null
 }
 
 /**

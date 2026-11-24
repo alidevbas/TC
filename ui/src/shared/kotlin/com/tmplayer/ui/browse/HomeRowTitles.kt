@@ -14,8 +14,6 @@ fun homeRowTitle(row: HomeRow, s: Messages): String = when (row) {
     is HomeRow.NewEpisodes -> s.homeRowNewEpisodes
     is HomeRow.Chat -> row.title
     is HomeRow.Recent -> if (row.starredOnly) s.homeRowRecent else s.homeRowRecentAll
-    // A feed's row is headed by the category square's own name (Comedy, beIN Sports 4K, ...).
-    is HomeRow.Feed -> row.genreName
 }
 
 /** Whether [row] has its tiles yet; a row that has not is drawn as a placeholder strip of the same height. */
@@ -24,5 +22,4 @@ val HomeRow.isLoaded: Boolean
         is HomeRow.Continue, is HomeRow.WatchLater, is HomeRow.Listed, is HomeRow.NewEpisodes -> true
         is HomeRow.Chat -> loaded
         is HomeRow.Recent -> loaded
-        is HomeRow.Feed -> true
     }

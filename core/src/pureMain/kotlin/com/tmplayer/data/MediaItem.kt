@@ -118,16 +118,6 @@ data class MediaItem(
      * photo never replaces. False for a video with only the frame Telegram took.
      */
     val hasCover: Boolean = false,
-    /**
-     * The web address this item plays from directly, when it is not a Telegram file at all: a
-     * feed's film, episode or live channel ([com.tmplayer.iptv]). Empty for a Telegram item,
-     * whose [fileId] names its copy. When set, [fileId] is 0 and the player opens [externalUrl]
-     * as its source, everything else — the shelves, the detail panel, the Watched mark — working
-     * on the item exactly as on a Telegram one.
-     */
-    val externalUrl: String = "",
-    /** The poster's address for an [externalUrl] item, or empty when a Telegram item names its own. */
-    val externalPoster: String = "",
 ) {
     /**
      * Which byte piece of a cut video this file is, read off its name ([SplitPieces.pieceOf]), or

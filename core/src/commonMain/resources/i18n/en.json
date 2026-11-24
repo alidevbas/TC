@@ -1204,20 +1204,6 @@
     "see_all_count_at_least": "{count, plural, one {#+ video} other {#+ videos}}",
     "small_left_out": "Videos under {size} are not on Home. Open a chat to see them."
   },
-  "iptv": {
-    "feed_none": "No titles in this category yet",
-    "search_hint": "Search the feed",
-    "add_title": "Add a feed",
-    "add_xtream_url": "Server address",
-    "add_user": "Username",
-    "add_pass": "Password",
-    "add_relay_url": "Relay address",
-    "add_token": "Token",
-    "add_kind": "Feed kind",
-    "add_save": "Save",
-    "added": "Feed added",
-    "removed": "Feed removed"
-  },
   "install": {
     "appimage": "AppImage",
     "deb_package": "deb package",

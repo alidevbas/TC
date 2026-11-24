@@ -192,22 +192,6 @@ android {
         // Donation links and the support window, all behind one switch (SupportReminder.enabled).
         // The Google Play build (-PtmPlay=true, see playBuild above) sets this to false: Play does
         // not allow donation links that bypass its billing.
-        // The built-in feed: one Xtream account compiled into the APK, so the app connects
-        // directly with no sign-in. Empty strings leave the feature out entirely.
-        val iptvBase = localProps.getProperty("IPTV_BASE") ?: System.getenv("IPTV_BASE") ?: ""
-        val iptvUser = localProps.getProperty("IPTV_USER") ?: System.getenv("IPTV_USER") ?: ""
-        val iptvPass = localProps.getProperty("IPTV_PASS") ?: System.getenv("IPTV_PASS") ?: ""
-        buildConfigField("String", "IPTV_BASE", "\"$iptvBase\"")
-        buildConfigField("String", "IPTV_USER", "\"$iptvUser\"")
-        buildConfigField("String", "IPTV_PASS", "\"$iptvPass\"")
-
-        // The fasel relay compiled in: a base URL and its token, so the app's relay feed works
-        // with no setup. Empty fields leave it out.
-        val faselBase = localProps.getProperty("FASEL_BASE") ?: System.getenv("FASEL_BASE") ?: ""
-        val faselToken = localProps.getProperty("FASEL_TOKEN") ?: System.getenv("FASEL_TOKEN") ?: ""
-        buildConfigField("String", "FASEL_BASE", "\"$faselBase\"")
-        buildConfigField("String", "FASEL_TOKEN", "\"$faselToken\"")
-
         buildConfigField("boolean", "SUPPORT_LINKS", "${!playBuild}")
 
         // The update check and the APK install that follows it, off in the F-Droid build (see
@@ -431,7 +415,6 @@ dependencies {
     // tracks the stick can't decode natively. The transport UI and the track picker are the app's
     // own; leanback stays only for the TV player's theme (values-television/themes.xml).
     implementation(libs.androidx.media3.exoplayer)
-    implementation(libs.androidx.media3.exoplayer.hls)
     implementation(libs.androidx.media3.ui)
     // Only for 3D video: the anaglyph shader ([Stereo3dEffect]). Nothing goes through it otherwise.
     implementation(libs.androidx.media3.effect)

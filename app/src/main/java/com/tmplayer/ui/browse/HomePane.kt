@@ -730,7 +730,6 @@ internal fun HomePane(
                         is HomeRow.Chat -> { { onOpenChat(row.chatId) } }
                         is HomeRow.Recent -> { { seeAllKey = row.key } }
                         is HomeRow.NewEpisodes -> null
-                        is HomeRow.Feed -> null
                     }?.takeIf { row.hasMore || row is HomeRow.Listed }
                     // On a television "See all" is the row's last tile, where Right past the last
                     // video lands, as a television's rows end (user, 2026-10-28); a phone keeps it
@@ -852,20 +851,6 @@ internal fun HomePane(
                                 }
                             }
                             is HomeRow.Chat -> ShelfRows(row.entries, watch, touch, isFirst, first, { row.title }, onPlay, onHoldMedia, start, end, rowTiles, seeAllEnd) { opened.open(it) }
-                            is HomeRow.Feed -> TileRow(start, end, rowTiles) {
-                                items(row.items, key = { "f-${row.genre}-${it.messageId}" }) { item ->
-                                    MediaCard(
-                                        item = item,
-                                        watched = null,
-                                        onClick = { onPlay(item, row.genreName) },
-                                        onLongClick = { onHoldMedia(item, row.genreName) },
-                                        dense = touch,
-                                        needsInternet = false,
-                                        modifier = Modifier.width(wideWidth(touch))
-                                            .then(if (isFirst && item === row.items.first()) Modifier.focusRequester(first) else Modifier),
-                                    )
-                                }
-                            }
                             is HomeRow.Recent -> if (row.noneChosen) {
                                 com.tmplayer.ui.browse.HomeNoneChosenCard(
                                     start = start,

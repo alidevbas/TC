@@ -176,7 +176,6 @@ fun HomePage(state: ShellState, chats: ChatListViewModel) {
             when (row) {
                 is HomeRow.Chat -> model.request(row.chatId)
                 is HomeRow.Recent -> model.requestRecent()
-                is HomeRow.Feed -> Unit
                 is HomeRow.Continue, is HomeRow.WatchLater, is HomeRow.Listed, is HomeRow.NewEpisodes -> Unit
             }
         },
@@ -452,7 +451,6 @@ internal fun HomeRowsView(
                                     }
                                 }
                                 is HomeRow.Chat -> ShelfStrips(state, side, sizes, row.entries, { row.title }) { openSeries = it }
-                                is HomeRow.Feed -> ShelfStrips(state, side, sizes, row.items.map { com.tmplayer.data.ShelfEntry.File(it) }, { row.genreName }) { openSeries = it }
                                 is HomeRow.Recent -> if (row.noneChosen) {
                                     com.tmplayer.ui.browse.HomeNoneChosenCard(start = side, end = side)
                                 } else {
