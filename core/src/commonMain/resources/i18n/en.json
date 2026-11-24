@@ -3775,6 +3775,7 @@
     "damaged": "The download was damaged and was not installed.",
     "did_not_finish": "The update did not finish.",
     "did_not_install": "The update to TMPlayer {version} did not install. Your sign-in and settings are kept. Download the installer from tmplayer.org and run it to finish.",
+    "download_and_install": "Download and Install",
     "downloading": "Downloading {size} from GitHub. Keep this on screen.",
     "downloading_percent": "Downloading, {percent}",
     "downloading_plain": "Downloading",

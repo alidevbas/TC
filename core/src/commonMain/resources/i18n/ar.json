@@ -3731,6 +3731,7 @@
     "damaged": "كان التنزيل تالفًا ولم يُثبَّت.",
     "did_not_finish": "لم يكتمل التحديث.",
     "did_not_install": "لم يُثبَّت التحديث إلى TMPlayer {version}. تسجيل دخولك وإعداداتك محفوظة. نزّل المثبّت من tmplayer.org وشغّله لإكمال التحديث.",
+    "download_and_install": "تنزيل وتثبيت",
     "downloading": "جارٍ تنزيل {size} من GitHub. أبقِ هذه الشاشة ظاهرة.",
     "downloading_percent": "جارٍ التنزيل، {percent}",
     "downloading_plain": "جارٍ التنزيل",
