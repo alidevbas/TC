@@ -240,6 +240,7 @@ object SettingsMap {
         row("pin", lock, "lock.set_pin", PTD, listOf("lock.set_pin_detail"), drawnAs = listOf("lock.change_pin"))
         row("lock_on_open", lock, "lock.on_open", PTD, listOf("lock.on_open_detail"), SettingsNeed.State)
         row("kids_lock", lock, "lock.kids", PTD)
+        row("family_watch", lock, "lock.family_watch", PTD, listOf("lock.family_watch_detail"))
         row("allowed_chats", lock, "lock.allowed_chats", PTD)
         row("remove_pin", lock, "lock.remove_pin", PTD, listOf("lock.remove_pin_detail"), SettingsNeed.State)
         row("profiles", lock, "profiles.title", PTD, listOf("profiles.note"))

@@ -250,4 +250,27 @@ class SkipPolicyTest {
         assertFalse(UserSkipMarks.hasOwn("c:0"))
         assertTrue(UserSkipMarks.hasOwn("c:${UserSkipMarks.OWN_LIMIT + 49}"))
     }
+
+    // ---- family watching ------------------------------------------------------------
+
+    @Test
+    fun `family watching skips intros and credits by itself and leaves the rest alone`() {
+        val chosen = SkipModes().with(SkipGroup.Recap, SkipMode.Off).with(SkipGroup.Preview, SkipMode.Auto)
+        val family = FamilyWatch.modes(chosen)
+        assertEquals(SkipMode.Auto, family.of(SkipGroup.Intro))
+        assertEquals(SkipMode.Auto, family.of(SkipGroup.Credits))
+        assertEquals(SkipMode.Off, family.of(SkipGroup.Recap))
+        assertEquals(SkipMode.Auto, family.of(SkipGroup.Preview))
+    }
+
+    @Test
+    fun `family watching is in force only with the lock on, skip times on and both groups auto`() {
+        val on = MetaSettings(skipTimes = true, skipModes = SkipModes().with(SkipGroup.Intro, SkipMode.Auto).with(SkipGroup.Credits, SkipMode.Auto))
+        assertTrue(FamilyWatch.inForce(true, on))
+        assertFalse(FamilyWatch.inForce(false, on))
+        assertFalse(FamilyWatch.inForce(true, on.copy(skipTimes = false)))
+        assertFalse(FamilyWatch.inForce(true, on.copy(skipModes = SkipModes().with(SkipGroup.Intro, SkipMode.Auto))))
+        assertFalse(FamilyWatch.inForce(true, on.copy(skipModes = SkipModes().with(SkipGroup.Credits, SkipMode.Auto))))
+        assertFalse(FamilyWatch.inForce(true, MetaSettings()))
+    }
 }

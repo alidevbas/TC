@@ -108,6 +108,28 @@ object SkipMerge {
 val MetaSettings.skipModesInForce: SkipModes
     get() = if (skipTimes) skipModes else SkipModes(SkipGroup.entries.associateWith { SkipMode.Off })
 
+/**
+ * Family watching: the kids lock plus intros and credits skipped by themselves, so a family
+ * watches without sitting through either and without touching the skip buttons.
+ *
+ * It is a shape over settings that already exist, not a setting of its own: the kids lock
+ * ([com.tmplayer.data.KidsLock]) narrows browsing to the allowed chats, and the two skip groups
+ * below are the ones that repeat on every episode. Recaps and previews stay as the viewer chose
+ * them, since a recap is the story so far and a preview is the next episode, not the wait before
+ * the one playing.
+ */
+object FamilyWatch {
+    /** The modes family watching works to: intros and credits skip by themselves. */
+    fun modes(chosen: SkipModes): SkipModes =
+        chosen.with(SkipGroup.Intro, SkipMode.Auto).with(SkipGroup.Credits, SkipMode.Auto)
+
+    /** Whether family watching is in force: the kids lock on, skip times on, both groups auto. */
+    fun inForce(kidsOn: Boolean, settings: MetaSettings): Boolean =
+        kidsOn && settings.skipTimes &&
+            settings.skipModes.of(SkipGroup.Intro) == SkipMode.Auto &&
+            settings.skipModes.of(SkipGroup.Credits) == SkipMode.Auto
+}
+
 /** What the pill should be doing for the playhead's place. */
 sealed interface SkipOffer {
     val segment: SkipSegment

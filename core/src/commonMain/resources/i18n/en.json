@@ -1382,6 +1382,8 @@
     "enter_for_app": "Enter the PIN to open TMPlayer",
     "enter_for_settings": "Enter the PIN to open Settings",
     "enter_pin": "Enter the PIN",
+    "family_watch": "Family watching",
+    "family_watch_detail": "Only the allowed chats show, and intros and credits skip by themselves.",
     "forgot": "Forgot the PIN? End this device's session in Telegram on your phone (Settings, Devices), then sign in again. Signing out is the only reset.",
     "kids": "Allowed chats only",
     "kids_empty": "The kids lock is on and none of the allowed chats is here. Choose them in Settings, App lock.",

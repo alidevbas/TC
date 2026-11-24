@@ -338,6 +338,8 @@ fun SettingsScreen(
     val homeLayout by settings.homeLayout.collectAsStateWithLifecycle(initialValue = com.tmplayer.data.HomeLayout())
     // Posters and details on, which the Home carousel's pages need (its line says so when off).
     val metaOn = com.tmplayer.online.OnlineMetadata.current?.settings?.collectAsStateWithLifecycle()?.value?.enabled == true
+    // What family watching reads: the metadata switch and the per-kind skip modes.
+    val metaSettings = com.tmplayer.online.OnlineMetadata.current?.settings?.collectAsStateWithLifecycle()?.value
     // The single video watching leaves behind. Empty until the first read, which reads the same as
     // having none: "Nothing cached" for a frame is honest either way.
     val cached by settings.cachedVideos.collectAsStateWithLifecycle(initialValue = emptyList())
@@ -1791,6 +1793,36 @@ fun SettingsScreen(
                                 appLock.kids -> scope.launch { settings.setKidsLock(false) }
                                 else -> {
                                     scope.launch { settings.setKidsLock(true) }
+                                    if (appLock.kidsChats.isEmpty()) pickingKidsChats = true
+                                }
+                            }
+                        },
+                    )
+                }
+                // Family watching: the kids lock plus intros and credits skipped by
+                // themselves. Turning it off releases the lock; the skip choices stay as
+                // they were, to change in the skip rows.
+                val familyOn = metaSettings?.let { com.tmplayer.online.FamilyWatch.inForce(appLock.kids, it) } == true
+                item {
+                    ToggleRow(
+                        title = s.lockFamilyWatch,
+                        subtitle = s.lockFamilyWatchDetail,
+                        icon = TmIcons.Home,
+                        checked = familyOn,
+                        onToggle = {
+                            when {
+                                // The lock is only as good as the PIN that guards its switch.
+                                !appLock.pinSet -> pinFlow = PinFlow.SetForKids
+                                familyOn -> scope.launch { settings.setKidsLock(false) }
+                                else -> {
+                                    scope.launch {
+                                        settings.setKidsLock(true)
+                                        com.tmplayer.online.OnlineMetadata.current?.let { online ->
+                                            online.setSkipTimes(true)
+                                            online.setSkipMode(com.tmplayer.online.SkipGroup.Intro, com.tmplayer.online.SkipMode.Auto)
+                                            online.setSkipMode(com.tmplayer.online.SkipGroup.Credits, com.tmplayer.online.SkipMode.Auto)
+                                        }
+                                    }
                                     if (appLock.kidsChats.isEmpty()) pickingKidsChats = true
                                 }
                             }
