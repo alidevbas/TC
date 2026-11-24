@@ -6,11 +6,12 @@ import org.junit.Test
 class VideoScaleTest {
 
     @Test
-    fun `the cycle runs through every shape and comes back to fit`() {
+    fun `the cycle runs through the three main shapes and comes back to fit`() {
         assertEquals(VideoScale.Crop, VideoScale.Fit.next())
         assertEquals(VideoScale.Stretch, VideoScale.Crop.next())
-        assertEquals(VideoScale.Ratio16x9, VideoScale.Stretch.next())
-        assertEquals(VideoScale.Fit, VideoScale.Square.next())
+        assertEquals(VideoScale.Fit, VideoScale.Stretch.next())
+        // A fixed shape steps from fit: the fixed shapes live on the shapes page.
+        assertEquals(VideoScale.Crop, VideoScale.Ratio21x9.next())
         assertEquals(8, VideoScale.entries.size)
     }
 

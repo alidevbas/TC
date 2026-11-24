@@ -42,15 +42,47 @@ class MediaNameTest {
     }
 
     @Test
+    fun `reads an Arabic episode and season`() {
+        val episode = parse("مسلسل العاصوف الحلقة 5.mp4")
+        assertEquals("مسلسل العاصوف", episode.title)
+        assertEquals(5, episode.episode)
+        assertTrue(episode.isSeries)
+        val season = parse("العاصوف الموسم 2 الحلقة 3.mp4")
+        assertEquals("العاصوف", season.title)
+        assertEquals(2, season.season)
+        assertEquals(3, season.episode)
+        assertEquals(12, parse("العاصوف الحلقه 12 720p.mkv").episode)
+        assertEquals(5, parse("العاصوف الحلقة ٥.mp4").episode)
+        // The word without a number is no episode, and a season without one is a title.
+        assertNull(parse("العاصوف الحلقة الأخيرة.mp4").episode)
+        assertNull(parse("موسم الهجرة.mp4").season)
+    }
+
+    @Test
     fun `a name that declares itself a film`() {
         assertTrue(MediaName.declaresFilm("Night Train Full Movie.mp4"))
         assertTrue(MediaName.declaresFilm("Night.Train.Full.Movie.mkv"))
         assertTrue(MediaName.declaresFilm("فيلم الرعب.mp4"))
+        assertTrue(MediaName.declaresFilm("فلم الرعب.mp4"))
+        assertTrue(MediaName.declaresFilm("الفيلم العربي.mp4"))
+        assertTrue(MediaName.declaresFilm("الفلم الهندي.mp4"))
         assertFalse(MediaName.declaresFilm("Full Movie Reviews.mp4"))
         assertFalse(MediaName.declaresFilm("Full Movie.mp4"))
         assertFalse(MediaName.declaresFilm("فيلم.mp4"))
+        assertFalse(MediaName.declaresFilm("فلم.mp4"))
+        assertFalse(MediaName.declaresFilm("الفيلم.mp4"))
         assertFalse(MediaName.declaresFilm("Night Train 2024 1080p.mkv"))
         assertFalse(MediaName.declaresFilm(""))
+    }
+
+    @Test
+    fun `a name that declares itself a series`() {
+        assertTrue(MediaName.declaresSeries("مسلسل العاصوف.mp4"))
+        assertTrue(MediaName.declaresSeries("المسلسل العربي.mp4"))
+        assertFalse(MediaName.declaresSeries("مسلسل.mp4"))
+        assertFalse(MediaName.declaresSeries("المسلسل.mp4"))
+        assertFalse(MediaName.declaresSeries("العاصوف.mp4"))
+        assertFalse(MediaName.declaresSeries(""))
     }
 
     @Test

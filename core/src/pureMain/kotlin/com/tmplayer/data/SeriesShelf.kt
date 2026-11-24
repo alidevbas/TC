@@ -584,7 +584,9 @@ object SeriesShelf {
      * markers (a resolution or a codec), it declares itself ([MediaName.declaresFilm]: "Full
      * Movie", a leading "فيلم"), or it runs feature length with a title specific enough to name
      * it. A short file with markers is a clip, not a film, and a lone episode, a trailer or a
-     * file named by its caption stays a video. Everything else, a clip, a lecture, a screen
+     * file named by its caption stays a video. An episode as an Arabic channel writes it
+     * ("الحلقة 5", "الموسم 2") is an episode, and a name that opens on "مسلسل" is a series, so
+     * neither is ever a film. Everything else, a clip, a lecture, a screen
      * recording, a trailer or a file named by its caption, is a video and stays a wide card that
      * shows what the file is.
      */
@@ -597,13 +599,17 @@ object SeriesShelf {
         // reading the name afresh each time held a TV stick's main thread (1.28.0).
         val name = if (renamed != null) MediaName.parse(renamed) else item.parsedName
         if (name.isSeries || name.extra != null || name.title.isBlank()) return false
+        // A name that says it is a series ("مسلسل العاصوف") is one whatever else it carries:
+        // a year is the series' year, and release markers are the copy's, so neither makes it
+        // a film.
+        val declared = if (renamed != null) renamed else item.nameForParsing
+        if (MediaName.declaresSeries(declared)) return false
         if (name.year != null) return true
         val markers = if (renamed != null) EpisodeCopies.markers(renamed) else item.nameMarkers
         // Release markers name how the copy was made, which a clip rarely states; a short file
         // that states them is still a clip (a highlights reel, a scene), and a file whose length
         // is unknown (0, sent as a document) is given the benefit of the doubt.
         if (markers.isNotEmpty() && (item.durationSec <= 0 || item.durationSec >= SameVideo.SHORT_SEC)) return true
-        val declared = if (renamed != null) renamed else item.nameForParsing
         if (MediaName.declaresFilm(declared)) return true
         // Feature length with a title specific enough to name it: the same bar [filmKeyOf] sets
         // for a film without a year (two words or more), so a one word title, however long, stays

@@ -91,6 +91,11 @@ object NameCorpus {
         Case("Harbour.Notes.S01E02.1080p.WEB-DL.mkv", "Harbour Notes", season = 1, episode = 2),
         Case("Morning Desk 2024.10.14 720p.mp4", "Morning Desk", 2024, airDate = "2024-10-14"),
         Case("Morning Desk 14-10-2024.mp4", "Morning Desk", 2024, airDate = "2024-10-14"),
+        // An episode as an Arabic channel writes it: the episode and the season read off the words.
+        Case("مسلسل العاصوف الحلقة 5.mp4", "مسلسل العاصوف", episode = 5),
+        Case("العاصوف الحلقة ٥.mp4", "العاصوف", episode = 5),
+        Case("العاصوف الموسم 2 الحلقة 3.mp4", "العاصوف", season = 2, episode = 3),
+        Case("العاصوف الحلقه 12 720p.mkv", "العاصوف", episode = 12),
         // Other scripts and decorations.
         Case("இரவு நிலா (2023) 720p.mkv", "இரவு நிலா", 2023),
         Case("ليلة القمر (2021) 1080p.mkv", "ليلة القمر", 2021),

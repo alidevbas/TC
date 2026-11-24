@@ -44,7 +44,13 @@ enum class VideoScale(val resizeMode: Int, private val labelText: () -> String, 
         return entries[if (wider) (at + 1).coerceAtMost(Stretch.ordinal) else (at - 1).coerceAtLeast(0)]
     }
 
-    fun next(): VideoScale = entries[(ordinal + 1) % entries.size]
+    fun next(): VideoScale {
+        // The step the shape button and a remote's zoom key move along: the three main shapes
+        // only, as the pinch does, so filling the screen is one press from fit and two back.
+        // The fixed shapes are reached from the shapes page, never from the quick step.
+        val at = if (fixed) Fit.ordinal else ordinal
+        return entries[(at + 1) % 3]
+    }
 
     /**
      * The picture's size, in pixels, drawn this way in a [boxWidth] by [boxHeight] box, for a

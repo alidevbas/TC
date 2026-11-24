@@ -83,6 +83,21 @@ class NameEdgeCasesTest {
     }
 
     @Test
+    fun `an Arabic episode is never a film, whatever its length`() {
+        // Feature length with a multi-word title would read as a film without the episode.
+        val episode = video("مسلسل العاصوف الحلقة 5.mp4").copy(durationSec = 50 * 60)
+        assertFalse(SeriesShelf.isFilm(episode))
+        // A series named without an episode number is still a series, even with a year.
+        val bare = video("مسلسل العاصوف.mp4").copy(durationSec = 50 * 60)
+        assertFalse(SeriesShelf.isFilm(bare))
+        val withYear = video("مسلسل العاصوف 2024.mp4").copy(durationSec = 50 * 60)
+        assertFalse(SeriesShelf.isFilm(withYear))
+        // The same name as a film, declared so, still is one.
+        assertTrue(SeriesShelf.isFilm(video("فلم العاصوف.mp4").copy(durationSec = 50 * 60)))
+        assertTrue(SeriesShelf.isFilm(video("الفيلم العربي 2024.mp4")))
+    }
+
+    @Test
     fun `empty, decorated and camera names read safely`() {
         assertEquals("", parse("").title)
         assertNull(MediaName.tileTitle(""))

@@ -374,7 +374,7 @@ object MediaName {
      * between them; the title is what follows.
      */
     private fun leadingCodesEnd(text: String): Int {
-        val forms = listOf(EPISODE_RANGE) + PAIRED_EPISODE + listOf(EPISODE_ONLY, SEASON_ONLY)
+        val forms = listOf(EPISODE_RANGE) + PAIRED_EPISODE + listOf(EPISODE_ONLY, SEASON_ONLY, ARABIC_EPISODE, ARABIC_SEASON)
         var pos = 0
         var found = 0
         for (round in 0 until 3) {
@@ -461,9 +461,10 @@ object MediaName {
     /**
      * Whether [text] declares itself a film rather than just naming one: "Full Movie" after its
      * title ("Night Train Full Movie", "Night Train Full.Movie"), or a leading "فيلم", the Arabic
-     * word for a film, with a title after it ("فيلم الرعب"). A name that is only the declaration
-     * ("Full Movie", "فيلم") names nothing and does not count, and neither does the phrase
-     * opening a longer name ("Full Movie Reviews").
+     * word for a film, with a title after it ("فيلم الرعب"). The spelling without the ya ("فلم")
+     * and the definite article ("الفيلم", "الفلم") are the same word as the channels write it. A
+     * name that is only the declaration ("Full Movie", "فيلم") names nothing and does not count,
+     * and neither does the phrase opening a longer name ("Full Movie Reviews").
      */
     fun declaresFilm(text: String): Boolean {
         val tidy = spaced(stripDecoration(stripExtension(text))).trim()
@@ -473,9 +474,27 @@ object MediaName {
         }
         // "فيلم" with a title after it: the word is the declaration, the rest is the film.
         val first = tidy.substringBefore(' ')
-        if (first == "فيلم" && tidy.length > first.length) return true
+        if (first in FILM_WORDS && tidy.length > first.length) return true
         return false
     }
+
+    /** The Arabic word for a film, as the channels spell it, with or without the article. */
+    private val FILM_WORDS = setOf("فيلم", "فلم", "الفيلم", "الفلم")
+
+    /**
+     * Whether [text] declares itself a series rather than naming a film: a leading "مسلسل" or
+     * "المسلسل", the Arabic word for a series, with a title after it ("مسلسل العاصوف"). A name
+     * that is only the word ("مسلسل") names nothing and does not count.
+     */
+    fun declaresSeries(text: String): Boolean {
+        val tidy = spaced(stripDecoration(stripExtension(text))).trim()
+        if (tidy.isEmpty()) return false
+        val first = tidy.substringBefore(' ')
+        return first in SERIES_WORDS && tidy.length > first.length
+    }
+
+    /** The Arabic word for a series, as the channels spell it, with or without the article. */
+    private val SERIES_WORDS = setOf("مسلسل", "المسلسل")
 
     /**
      * The audio languages [text] names after its title ("Night Train 2022 Tamil HDRip" gives
@@ -587,9 +606,9 @@ object MediaName {
                 return Episode(season = null, number = null, at = span.range.first, seasonEnd = to, seasonFrom = from)
             }
         }
-        val season = SEASON_ONLY.find(text)
+        val season = SEASON_ONLY.find(text) ?: ARABIC_SEASON.find(text)
         val range = EPISODE_RANGE.find(text)
-        val number = range ?: EPISODE_ONLY.find(text) ?: DASHED_EPISODE.find(text)?.takeUnless { notAnEpisode(it, text) }
+        val number = range ?: EPISODE_ONLY.find(text) ?: ARABIC_EPISODE.find(text) ?: DASHED_EPISODE.find(text)?.takeUnless { notAnEpisode(it, text) }
         if (season == null && number == null) {
             // The forms only an anime's files take: a special, one digit after a fansub's dash, "123v2".
             val anime = AnimeName.find(text, fansub) ?: return null
@@ -1112,6 +1131,17 @@ object MediaName {
      * wrong turns a standalone video into episode four of a series that does not exist.
      */
     private val EPISODE_ONLY = Regex("""\bep(?:isode|i|s)?[\s-]?(\d{1,3})\b""", RegexOption.IGNORE_CASE)
+
+    /**
+     * An episode as an Arabic channel writes it: "الحلقة 5", "حلقة 12", "الحلقه ٥". The edges
+     * are spelt out rather than left to \b, which on the JVM only knows Latin letters, as the
+     * trailer words in [EXTRA] already do. Digits are Latin by here: [normaliseDigits] runs
+     * first, so an Arabic-Indic "٥" reads as a 5.
+     */
+    private val ARABIC_EPISODE = Regex("""(?<![\p{L}\p{M}\p{N}])(?:ال)?حلق[ةه]\s*(\d{1,3})(?![\p{L}\p{M}\p{N}])""")
+
+    /** A season as an Arabic channel writes it: "الموسم 2", "موسم 1". */
+    private val ARABIC_SEASON = Regex("""(?<![\p{L}\p{M}\p{N}])(?:ال)?موسم\s*(\d{1,2})(?![\p{L}\p{M}\p{N}])""")
 
     /**
      * A combined range of episodes in one file, "EP(29-32)", "Ep 29-32": the first and the last
