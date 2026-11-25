@@ -277,6 +277,10 @@ internal fun BrowseScreen(
     /** Home's rows, built by [com.tmplayer.data.HomeRows] from what has loaded so far. */
     homeRows: List<HomeRow> = emptyList(),
     homeRowsReady: Boolean = true,
+    /** The videos the Categories tab groups by genre: the newest across every chat, the starred chats', and the viewer's own lists. */
+    categoryVideos: List<MediaItem> = emptyList(),
+    /** Home's view model, for the Categories pass, which waits while a video plays. */
+    homeViewModel: HomeViewModel,
     /** Which of Home's rows Settings has on: the carousel, and every row off for the all-off card. */
     homeLayout: com.tmplayer.data.HomeLayout = com.tmplayer.data.HomeLayout(),
     /** Settings, on its Home page. */
@@ -972,7 +976,19 @@ internal fun BrowseScreen(
     // the chat list is still loading, or failed, what stands in its place keeps below the bar.
     val pane: @Composable (BrowseSection) -> Unit = { tab ->
         val under = if (tab.isHome && state !is UiState.Content) LocalUnderStatusBar.current else 0.dp
-        Box(Modifier.fillMaxSize().padding(top = under)) { paneOf(tab) }
+        Box(Modifier.fillMaxSize().padding(top = under)) {
+            if (tab == BrowseSection.of(BrowseTab.Categories)) {
+                // The genre cards, not the chat list: they carry their own loading and empty
+                // states, so they stand outside the scaffold that loads the chats.
+                CategoriesScreen(
+                    videos = categoryVideos,
+                    model = homeViewModel,
+                    onPlay = { item -> onPlayMedia(item, "") },
+                )
+            } else {
+                paneOf(tab)
+            }
+        }
     }
     if (touch) {
         PhoneBrowse(
@@ -991,6 +1007,8 @@ internal fun BrowseScreen(
                 val chats = (state as? UiState.Content)?.value?.chats
                 when {
                     section.isHome -> 0
+                    // Categories carries no count of its own: its groups are counted on the page.
+                    section == BrowseSection.of(BrowseTab.Categories) -> 0
                     section.listsVideos -> when (historyTab) {
                         HistoryTab.Continue -> continuing.size
                         HistoryTab.Watched -> watchedHistory.size

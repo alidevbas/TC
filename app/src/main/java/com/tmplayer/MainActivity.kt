@@ -284,6 +284,7 @@ private object TouchScreens {
         is Screen.Chats -> when {
             tab == null || tab.isHome -> 0
             tab.onChatsPage -> 1
+            tab == BrowseSection.of(BrowseTab.Categories) -> 2
             else -> 3
         }
         is Screen.Categories -> 2
@@ -2035,6 +2036,18 @@ private fun Root() {
         // none: it opens from the account's menu as a screen of its own, as About and the PIN pad do.
         val tvBar = FormFactor.isTv(context)
         val tvBarShown = tvBar && (screen is Screen.Downloads || screen is Screen.Categories)
+        // The videos the Categories page groups by genre, for the browser's rail tab and the
+        // bar's tab alike: the newest across every chat, the starred chats', and the viewer's
+        // own lists, each once.
+        val recentVideos = homeViewModel.recent.collectAsStateWithLifecycle().value.orEmpty()
+        val loadedVideos = homeViewModel.loaded.collectAsStateWithLifecycle().value.values.flatten()
+        val categoryVideos = remember(recentVideos, loadedVideos, continueWatching, watchedHistory, watchLater) {
+            (recentVideos + loadedVideos
+                + continueWatching.map { it.toMediaItem() }
+                + watchedHistory.map { it.toMediaItem() }
+                + watchLater.map { it.toMediaItem() })
+                .distinctBy { it.id }.take(CATEGORIES_VIDEO_CAP)
+        }
         val tvBarFocus = remember { androidx.compose.ui.focus.FocusRequester() }
         // Back from Settings to Downloads puts the remote back on the bar's picture, which opened it.
         var tvBarHold by remember { mutableStateOf(0) }
@@ -2129,6 +2142,8 @@ private fun Root() {
                     folders = folders,
                     homeRows = homeRows,
                     homeRowsReady = homeViewModel.rowsSettled,
+                    categoryVideos = categoryVideos,
+                    homeViewModel = homeViewModel,
                     homeLayout = homeLayout ?: com.tmplayer.data.HomeLayout(),
                     onOpenHomeSettings = {
                         openSettings()
@@ -2243,19 +2258,8 @@ private fun Root() {
             is Screen.Categories -> {
                 // Back to Home, the tab the bar's Categories tab stands beside.
                 BackHandler(onBack = { browseTo(BrowseSection.of(BrowseTab.Home)) })
-                // The videos the genre pass looks at: the newest across every chat, the
-                // starred chats', and the viewer's own lists, each once.
-                val recentVideos = homeViewModel.recent.collectAsStateWithLifecycle().value.orEmpty()
-                val loadedVideos = homeViewModel.loaded.collectAsStateWithLifecycle().value.values.flatten()
-                val videos = remember(recentVideos, loadedVideos, continueWatching, watchedHistory, watchLater) {
-                    (recentVideos + loadedVideos
-                        + continueWatching.map { it.toMediaItem() }
-                        + watchedHistory.map { it.toMediaItem() }
-                        + watchLater.map { it.toMediaItem() })
-                        .distinctBy { it.id }.take(CATEGORIES_VIDEO_CAP)
-                }
                 CategoriesScreen(
-                    videos = videos,
+                    videos = categoryVideos,
                     model = homeViewModel,
                     onPlay = { play(it) },
                 )
