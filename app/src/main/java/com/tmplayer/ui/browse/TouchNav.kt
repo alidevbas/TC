@@ -116,13 +116,14 @@ import com.tmplayer.ui.theme.floatingBorder
 import com.tmplayer.ui.theme.rememberReducedMotion
 
 /**
- * Where the phone's top tabs can take the viewer: Home, Search (a tab that opens the search
- * page rather than a page of its own), Downloads, and Profile (Settings, with the account,
- * Sign out and About). Chats is no tab: it is the page beside Home, reached by swiping from
- * it, and Home stays lit while it is up. Your lists are behind the gear at the top end of
- * Home and of the Downloads page ([YouGearButton]).
+ * Where the phone's top tabs can take the viewer: Home, Categories (a tab that opens the
+ * categories page), Search (a tab that opens the search page rather than a page of its own),
+ * Downloads, and Profile (Settings, with the account, Sign out and About). Chats is no tab:
+ * it is the page beside Home, reached by swiping from it, and Home stays lit while it is up.
+ * Your lists are behind the gear at the top end of Home and of the Downloads page
+ * ([YouGearButton]).
  */
-internal enum class TouchDestination { Home, Chats, Search, Downloads, Profile }
+internal enum class TouchDestination { Home, Chats, Categories, Search, Downloads, Profile }
 
 /**
  * What the top tabs and the popover behind the picture show and do, the same on every page
@@ -140,6 +141,8 @@ internal class TouchNav(
     val updateVersion: String?,
     val onHome: () -> Unit,
     val onChats: () -> Unit,
+    /** The categories page, from the bar's Categories tab. */
+    val onCategories: () -> Unit = {},
     val onSearch: () -> Unit,
     /** Settings, from the gear's card (the phone), the picture's menu (the television, the desktop). */
     val onSettings: () -> Unit,
@@ -216,9 +219,9 @@ internal fun TouchPage(spec: TouchPageSpec?) {
 }
 
 /**
- * The phone's bottom tabs, hosted once over every page: Home, Search, Downloads (badged with how
- * many are running) and Profile, with the card of Favourites, History, Watch later, Settings
- * and Update behind the gear ([YouGearButton]).
+ * The phone's bottom tabs, hosted once over every page: Home, Categories, Search, Downloads
+ * (badged with how many are running) and Profile, with the card of Favourites, History, Watch
+ * later, Settings and Update behind the gear ([YouGearButton]).
  *
  * The tabs sit at the foot, over the navigation bar's room, so the pages under them keep room
  * at the foot for them: a list ends above the tabs, plus the pill of the page's own buttons when
@@ -290,8 +293,8 @@ internal fun TouchNavHost(
                 ) { content() }
             }
 
-            // The tabs, at the foot above the navigation bar: Home, Search, Downloads and
-            // Profile, with the highlight sliding from tab to tab.
+            // The tabs, at the foot above the navigation bar: Home, Categories, Search,
+            // Downloads and Profile, with the highlight sliding from tab to tab.
             AnimatedVisibility(
                 visible = tabsShown,
                 modifier = Modifier.align(Alignment.BottomCenter),
@@ -302,6 +305,7 @@ internal fun TouchNavHost(
                     current = spec?.current,
                     downloading = nav.downloadCount,
                     onHome = retap(TouchDestination.Home, nav.onHome),
+                    onCategories = retap(TouchDestination.Categories, nav.onCategories),
                     onSearch = nav.onSearch,
                     onDownloads = retap(TouchDestination.Downloads, nav.onDownloads),
                     onProfile = retap(TouchDestination.Profile, nav.onSettings),
@@ -539,10 +543,26 @@ internal fun rememberTouchExploration(): Boolean {
  * round like the row they sit in.
  */
 @Composable
+/**
+ * Which slot of the bottom bar's highlight [destination] lights: Home and Chats share the
+ * first slot, because Home stays lit while the Chats page beside it is up, then Categories,
+ * Search, Downloads and Profile. A page behind the gear lights nothing. The one place the
+ * bar's order is written down, so the bar and its tests read the same slots.
+ */
+internal fun barHighlightIndex(destination: TouchDestination?): Int? = when (destination) {
+    TouchDestination.Home, TouchDestination.Chats -> 0
+    TouchDestination.Categories -> 1
+    TouchDestination.Search -> 2
+    TouchDestination.Downloads -> 3
+    TouchDestination.Profile -> 4
+    null -> null
+}
+
 private fun BottomTabs(
     current: TouchDestination?,
     downloading: Int,
     onHome: () -> Unit,
+    onCategories: () -> Unit,
     onSearch: () -> Unit,
     onDownloads: () -> Unit,
     onProfile: () -> Unit,
@@ -551,14 +571,7 @@ private fun BottomTabs(
 ) {
     val s = LocalStrings.current
     val reduced = rememberReducedMotion() || Motion.reduced
-    // Chats is the page beside Home, so Home stays lit while it is up.
-    val index = when (current) {
-        TouchDestination.Home, TouchDestination.Chats -> 0
-        TouchDestination.Search -> 1
-        TouchDestination.Downloads -> 2
-        TouchDestination.Profile -> 3
-        null -> null
-    }
+    val index = barHighlightIndex(current)
     Box(
         modifier
             .fillMaxWidth()
@@ -607,16 +620,17 @@ private fun BottomTabs(
             )
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 BottomTabButton(TmIcons.Home, s.browseTabHome, index == 0, onHome, Modifier.weight(1f))
-                BottomTabButton(TmIcons.Search, s.commonSearch, index == 1, onSearch, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Grid, s.browseTabCategories, index == 1, onCategories, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Search, s.commonSearch, index == 2, onSearch, Modifier.weight(1f))
                 BottomTabButton(
                     TmIcons.Download,
                     s.navDownloads,
-                    index == 2,
+                    index == 3,
                     onDownloads,
                     Modifier.weight(1f),
                     badge = downloading,
                 )
-                BottomTabButton(TmIcons.Person, s.navProfileTab, index == 3, onProfile, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Person, s.navProfileTab, index == 4, onProfile, Modifier.weight(1f))
             }
         }
     }
@@ -882,7 +896,7 @@ private const val SEARCH_KEY = "search-field"
 internal val TAB_BAR_HEIGHT = 56.dp
 
 /** How many tabs the top row holds: Home, Search, Downloads, Profile. */
-private const val TAB_COUNT = 4
+private const val TAB_COUNT = 5
 
 /** The search field's height, and the room the search page keeps at the foot for it. */
 internal val BAR_HEIGHT = 64.dp

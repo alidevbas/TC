@@ -44,10 +44,11 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 
 /**
- * Downloads as a place of its own on the phone (R2): the floating bar's four places (Home, Chats,
- * Search, Downloads), the number running on the last, no profile picture, and the gear that opens
- * the card of Favourites, History, Watch later and Settings, which has no Downloads row any more.
- * PNGs under `build/device-test/downloads-tab/` for checking by eye, at a normal and twice the font.
+ * Downloads as a place of its own on the phone (R2): the floating bar's five places (Home,
+ * Categories, Search, Downloads, Profile), the number running on Downloads, no profile picture,
+ * and the gear that opens the card of Favourites, History, Watch later and Settings, which has
+ * no Downloads row any more. PNGs under `build/device-test/downloads-tab/` for checking by eye,
+ * at a normal and twice the font.
  */
 @OptIn(ExperimentalTestApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -73,6 +74,7 @@ class DownloadsTabBarTest {
         updateVersion = null,
         onHome = { calls += "home" },
         onChats = { calls += "chats" },
+        onCategories = { calls += "categories" },
         onSearch = { calls += "search" },
         onSettings = { calls += "settings" },
         onFavourites = { calls += "favourites" },
@@ -123,12 +125,13 @@ class DownloadsTabBarTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-night-xhdpi")
-    fun `the bar has four places and no profile picture`() {
+    fun `the bar has five places and no profile picture`() {
         show(running = 0, current = TouchDestination.Home)
         rule.onNodeWithContentDescription(L.browseTabHome).assertIsDisplayed().assertIsSelected()
-        rule.onNodeWithContentDescription(L.browseTabChats).assertIsDisplayed()
+        rule.onNodeWithContentDescription(L.browseTabCategories).assertIsDisplayed()
         rule.onNodeWithContentDescription(L.commonSearch).assertIsDisplayed()
         downloadsButton(0).assertIsDisplayed()
+        rule.onNodeWithContentDescription(L.navProfileTab).assertIsDisplayed()
         // The picture left the bar for the gear: nothing on it is named as a profile.
         assertTrue(rule.onAllNodesWithContentDescription(L.navProfile).fetchSemanticsNodes().isEmpty())
         shot("bar-home-dark.png")
@@ -222,12 +225,13 @@ class DownloadsTabBarTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w360dp-h640dp-port-night-xhdpi")
-    fun `a narrow phone at twice the font size keeps all four places on the bar`() {
+    fun `a narrow phone at twice the font size keeps all five places on the bar`() {
         show(running = 12, current = TouchDestination.Downloads, fontScale = 2f)
         rule.onNodeWithContentDescription(L.browseTabHome).assertIsDisplayed()
-        rule.onNodeWithContentDescription(L.browseTabChats).assertIsDisplayed()
+        rule.onNodeWithContentDescription(L.browseTabCategories).assertIsDisplayed()
         rule.onNodeWithContentDescription(L.commonSearch).assertIsDisplayed()
         downloadsButton(12).assertIsDisplayed()
+        rule.onNodeWithContentDescription(L.navProfileTab).assertIsDisplayed()
         shot("bar-narrow-2x-dark.png")
     }
 
@@ -242,9 +246,40 @@ class DownloadsTabBarTest {
     @Test
     fun `the highlight follows the bar's order, Downloads after Search`() {
         assertEquals(0, barHighlightIndex(TouchDestination.Home))
-        assertEquals(1, barHighlightIndex(TouchDestination.Chats))
-        // Search stands between them as a button, not a place, so Downloads is the fourth slot.
+        // Chats is the page beside Home, so Home stays lit while it is up.
+        assertEquals(0, barHighlightIndex(TouchDestination.Chats))
+        assertEquals(1, barHighlightIndex(TouchDestination.Categories))
+        assertEquals(2, barHighlightIndex(TouchDestination.Search))
         assertEquals(3, barHighlightIndex(TouchDestination.Downloads))
+        assertEquals(4, barHighlightIndex(TouchDestination.Profile))
+        // A page behind the gear (Favourites, History, Watch later) lights nothing.
         assertNull(barHighlightIndex(null))
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-night-xhdpi")
+    fun `from Home the Categories button opens Categories`() {
+        show(running = 0, current = TouchDestination.Home)
+        rule.onNodeWithContentDescription(L.browseTabCategories).performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("categories"), calls)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-night-xhdpi")
+    fun `on the Categories page its button is the lit one, and pressing it again goes to the top, not nowhere`() {
+        val chrome = show(running = 0, current = TouchDestination.Categories)
+        rule.onNodeWithContentDescription(L.browseTabCategories).assertIsDisplayed().assertIsSelected()
+        rule.onNodeWithContentDescription(L.browseTabHome).assertIsNotSelected()
+        val reselected = mutableListOf<TouchDestination>()
+        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch {
+            chrome.reselected.collect { reselected += it }
+        }
+        rule.onNodeWithContentDescription(L.browseTabCategories).performClick()
+        rule.waitForIdle()
+        job.cancel()
+        // Already there: the page is told to go to its top, and the app is not asked to open it again.
+        assertEquals(listOf(TouchDestination.Categories), reselected)
+        assertTrue(calls.isEmpty())
     }
 }

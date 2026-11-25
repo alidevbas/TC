@@ -98,6 +98,7 @@ import androidx.compose.ui.graphics.toArgb
 import com.tmplayer.ui.theme.Tv
 import com.tmplayer.ui.auth.LoginScreen
 import com.tmplayer.ui.browse.BrowseScreen
+import com.tmplayer.ui.browse.CategoriesScreen
 import com.tmplayer.ui.browse.TouchChrome
 import com.tmplayer.ui.browse.onChatsPage
 import com.tmplayer.ui.browse.TouchNav
@@ -199,6 +200,7 @@ private sealed interface Screen {
     data class Media(val chat: ChatSummary) : Screen
     data object Settings : Screen
     data object Downloads : Screen
+    data object Categories : Screen
     data object About : Screen
 
     /** The Add chats picker (HX27), a full screen of its own over whatever opened it. */
@@ -218,6 +220,7 @@ private val ScreenSaver = listSaver<Screen, Any>(
             is Screen.Chats -> listOf(SCREEN_CHATS)
             is Screen.Settings -> listOf(SCREEN_SETTINGS)
             is Screen.Downloads -> listOf(SCREEN_DOWNLOADS)
+            is Screen.Categories -> listOf(SCREEN_CATEGORIES)
             is Screen.About -> listOf(SCREEN_ABOUT)
             is Screen.AddChats -> listOf(SCREEN_ADD_CHATS)
             is Screen.Media -> listOf(
@@ -242,6 +245,7 @@ private val ScreenSaver = listSaver<Screen, Any>(
             )
             SCREEN_SETTINGS -> Screen.Settings
             SCREEN_DOWNLOADS -> Screen.Downloads
+            SCREEN_CATEGORIES -> Screen.Categories
             SCREEN_ABOUT -> Screen.About
             SCREEN_ADD_CHATS -> Screen.AddChats
             else -> Screen.Chats
@@ -253,6 +257,7 @@ private const val SCREEN_CHATS = "chats"
 private const val SCREEN_MEDIA = "media"
 private const val SCREEN_SETTINGS = "settings"
 private const val SCREEN_DOWNLOADS = "downloads"
+private const val SCREEN_CATEGORIES = "categories"
 private const val SCREEN_ABOUT = "about"
 private const val SCREEN_ADD_CHATS = "add_chats"
 
@@ -264,15 +269,16 @@ private object TouchScreens {
         is Screen.Media -> SCREEN_MEDIA
         is Screen.Settings -> SCREEN_SETTINGS
         is Screen.Downloads -> SCREEN_DOWNLOADS
+        is Screen.Categories -> SCREEN_CATEGORIES
         is Screen.About -> SCREEN_ABOUT
         is Screen.AddChats -> SCREEN_ADD_CHATS
     }
 
     /**
      * Where a screen stands along the tabs, left to right, for which way the next one slides in:
-     * Home, Chats, Search, then the picture's pages. Null for a chat, Settings, About and the Add chats picker, which
-     * are not places on the tabs: a chat and About change without a slide, and Settings is pushed
-     * over whatever opened it ([isPushed]).
+     * Home, Chats, Categories, Search, then Downloads. Null for a chat, Settings, About and the
+     * Add chats picker, which are not places on the tabs: a chat and About change without a
+     * slide, and Settings is pushed over whatever opened it ([isPushed]).
      */
     fun order(screen: Screen, tab: BrowseSection?): Int? = when (screen) {
         is Screen.Chats -> when {
@@ -280,6 +286,7 @@ private object TouchScreens {
             tab.onChatsPage -> 1
             else -> 3
         }
+        is Screen.Categories -> 2
         is Screen.Downloads -> 3
         is Screen.Settings, is Screen.Media, is Screen.About, is Screen.AddChats -> null
     }
@@ -2000,6 +2007,10 @@ private fun Root() {
                 val back = BrowseSection.decode(lastChatsKey)
                 browseTo(back ?: BrowseSection.of(BrowseTab.Chats))
             },
+            onCategories = {
+                touchChrome.searchCloseAsked = true
+                screen = Screen.Categories
+            },
             onSearch = {
                 screen = Screen.Chats
                 touchChrome.searchAsked = true
@@ -2227,6 +2238,19 @@ private fun Root() {
                         },
                     )
                 }
+            }
+
+            is Screen.Categories -> {
+                // Back to Home, the tab the bar's Categories tab stands beside.
+                BackHandler(onBack = { browseTo(BrowseSection.of(BrowseTab.Home)) })
+                CategoriesScreen(
+                    chats = chats,
+                    favorites = favorites,
+                    launchChatId = if (openLastChat) lastChatId else 0L,
+                    paging = chatsViewModel.paging.collectAsStateWithLifecycle().value,
+                    onMoreChats = chatsViewModel::loadMoreChats,
+                    onOpenChat = { openChat(it) },
+                )
             }
 
             is Screen.Settings -> {
