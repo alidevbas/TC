@@ -1,6 +1,6 @@
 package com.tmplayer.ui.browse
 
-import androidx.compose.foundation.background
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,141 +19,182 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.tmplayer.data.ChatCategory
-import com.tmplayer.data.ChatKind
-import com.tmplayer.data.ChatSummary
-import com.tmplayer.data.categorizeChats
+import com.tmplayer.data.GenreGroup
+import com.tmplayer.data.MediaItem
+import com.tmplayer.ui.components.CoverArt
+import com.tmplayer.ui.components.GeneratedCover
 import com.tmplayer.ui.components.LocalBottomChrome
-import com.tmplayer.ui.i18n.LocalStrings
-import com.tmplayer.ui.icons.TmIcons
+import com.tmplayer.ui.components.LocalStrings
+import com.tmplayer.ui.components.TmIcons
 import com.tmplayer.ui.theme.Tone
 
 /**
- * The Categories page, reached from the phone's bottom bar: every chat as a category tile,
- * grouped by kind (channels, then groups, then people), so the viewer browses by channel
- * rather than by the search. A tile opens that chat's videos, as its row on the Chats page
- * does. The list pages the same way the Chats page does, so a large account reads its older
- * chats as the grid's end comes near.
+ * The Categories page: the viewer's videos as genre cards (Comedy, Drama, and the rest),
+ * each opening that genre's videos, on the phone's bar and the television's bar alike.
  *
- * On a television there is no bottom bar, so this page is a phone page in this pass: the same
- * chats are one tap away on the television's rail, under Chats.
+ * The genres are TMDB's, for the videos Home already knows ([videos]): the newest across
+ * every chat, the starred chats', and the viewer's own lists. They are found in the
+ * background, two titles at a time and only while no video plays, and land as they are
+ * found, most videos first, so the page is never held up by the pass. A video TMDB does
+ * not know stands nowhere; a film that is both comedy and drama stands in both.
+ *
+ * On a television there is no bottom bar, so the page is reached from the top bar's
+ * Categories tab, and the bar stays over it with the tab lit, the same as Downloads.
+ * The genre a card opens is kept across a rotation; Back from it returns to the cards,
+ * and Back from the cards returns to Home.
  */
 @Composable
 internal fun CategoriesScreen(
-    chats: List<ChatSummary>,
-    favorites: Set<Long>,
-    launchChatId: Long = 0L,
-    paging: ChatPaging = ChatPaging(),
-    /** Reads the chat list's next chats, as its end comes near. */
-    onMoreChats: () -> Unit = {},
-    onOpenChat: (ChatSummary) -> Unit,
+    videos: List<MediaItem>,
+    model: HomeViewModel,
+    onPlay: (MediaItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state = rememberGenreGroups(videos, model)
+    var openGenre by rememberSaveable { mutableStateOf<String?>(null) }
+    val open = openGenre?.let { name -> state.groups.firstOrNull { it.name == name } }
+    TouchPage(TouchPageSpec(current = TouchDestination.Categories))
+    if (open != null) {
+        BackHandler(onBack = { openGenre = null })
+        GenreVideosPage(genre = open, onPlay = onPlay, modifier = modifier)
+    } else {
+        GenreCardsPage(state = state, onOpenGenre = { openGenre = it }, modifier = modifier)
+    }
+}
+
+/** How many videos the genre pass looks at: the newest and the viewer's own, never the whole library. */
+internal const val CATEGORIES_VIDEO_CAP = 200
+
+@Composable
+private fun GenreCardsPage(
+    state: GenreGroupsState,
+    onOpenGenre: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val s = LocalStrings.current
-    val groups = remember(chats) { categorizeChats(chats) }
     val gridState = rememberLazyGridState()
-    TouchPage(TouchPageSpec(current = TouchDestination.Categories))
     ScrollToTopOnReselect(TouchDestination.Categories) { animate -> gridState.toTop(animate) }
-    // Telegram's older chats read as the end of the grid comes near, a screen ahead.
-    val readMore = paging.more && !paging.loading && paging.failure == null
-    com.tmplayer.ui.components.LoadMoreAhead(gridState, readMore, onLoadMore = onMoreChats)
-
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         state = gridState,
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 16.dp,
-            bottom = LocalBottomChrome.current + 16.dp,
-        ),
+        contentPadding = PaddingValues(bottom = LocalBottomChrome.current + 16.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = modifier.fillMaxSize().background(Tone.background),
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
     ) {
         item(span = { GridItemSpan(2) }) {
             Column {
-                Text(s.browseTabCategoriesHeading, style = MaterialTheme.typography.titleLarge, color = Tone.text)
-                Text(s.browseTabCategoriesBlurb, style = MaterialTheme.typography.bodyMedium, color = Tone.muted)
+                Text(s.browseTabCategoriesHeading, style = MaterialTheme.typography.titleLarge)
                 Text(
-                    s.browseChatsCount(chats.size),
+                    s.browseTabCategoriesBlurb,
                     style = MaterialTheme.typography.bodySmall,
                     color = Tone.muted,
-                    modifier = Modifier.padding(top = 4.dp),
                 )
+                if (state.resolving) {
+                    Text(
+                        s.browseGenresResolving,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Tone.muted,
+                    )
+                }
             }
         }
-        if (chats.isEmpty()) {
-            item(span = { GridItemSpan(2) }) {
-                if (paging.loading) {
-                    CategoriesSkeleton()
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.fillMaxWidth().padding(top = 64.dp),
-                    ) {
-                        Icon(TmIcons.Grid, contentDescription = null, tint = Tone.muted, modifier = Modifier.size(64.dp))
-                        Text(
-                            s.browseTabCategoriesBlurb,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Tone.muted,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.padding(top = 16.dp),
-                        )
-                        // A first read that failed says so, with Try again, rather than
-                        // looking like an account with no chats.
-                        com.tmplayer.ui.components.PageFoot(paging.loading, paging.failure, onRetry = onMoreChats) {
-                            CategoriesSkeleton()
-                        }
-                    }
-                }
+        when {
+            state.groups.isEmpty() && state.resolving -> item(span = { GridItemSpan(2) }) {
+                CategoriesSkeleton()
             }
-        } else {
-            groups.forEach { (category, groupChats) ->
-                item(span = { GridItemSpan(2) }) {
+
+            state.groups.isEmpty() -> item(span = { GridItemSpan(2) }) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth().padding(top = 48.dp),
+                ) {
+                    Icon(
+                        TmIcons.Grid,
+                        contentDescription = null,
+                        tint = Tone.muted,
+                        modifier = Modifier.size(64.dp),
+                    )
                     Text(
-                        category.label(),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = Tone.muted,
-                        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                    )
-                }
-                items(groupChats, key = { it.id }) { chat ->
-                    ChatTile(
-                        chat = chat,
-                        favorite = chat.id in favorites,
-                        opensOnLaunch = chat.id == launchChatId,
-                        onClick = { onOpenChat(chat) },
-                        // The hold menu is the Chats page's for now: a tile's hold opens the
-                        // menu for starring or removing that chat, which lives on that page.
-                        onHold = {},
-                        modifier = Modifier.fillMaxWidth(),
+                        s.browseGenresEmpty,
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(top = 12.dp),
                     )
                 }
             }
-            item(span = { GridItemSpan(2) }) {
-                com.tmplayer.ui.components.PageFoot(paging.loading, paging.failure, onRetry = onMoreChats) {
-                    CategoriesSkeleton()
-                }
+
+            else -> items(state.groups, key = { it.name }) { group ->
+                // The name is written on the art, so the tile keeps only the count under it.
+                VideoTile(
+                    title = group.name,
+                    onClick = { onOpenGenre(group.name) },
+                    showTitle = false,
+                    meta = { ink ->
+                        Text(
+                            s.browseVideosCount(group.videos.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ink(),
+                        )
+                    },
+                    art = {
+                        GeneratedCover(
+                            cover = remember(group.name) { CoverArt.of(0L, group.name) },
+                            modifier = Modifier.fillMaxSize(),
+                            showTitle = true,
+                            playMark = false,
+                        )
+                    },
+                )
             }
         }
     }
 }
 
-/** A group's heading: the kind's own word for it, in the UI language. */
-private fun ChatCategory.label(): String = when (this) {
-    ChatCategory.Channels -> ChatKind.Channel.label
-    ChatCategory.Groups -> ChatKind.Group.label
-    ChatCategory.People -> ChatKind.Direct.label
+@Composable
+private fun GenreVideosPage(
+    genre: GenreGroup,
+    onPlay: (MediaItem) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val s = LocalStrings.current
+    val gridState = rememberLazyGridState()
+    ScrollToTopOnReselect(TouchDestination.Categories) { animate -> gridState.toTop(animate) }
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        state = gridState,
+        contentPadding = PaddingValues(bottom = LocalBottomChrome.current + 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
+    ) {
+        item(span = { GridItemSpan(2) }) {
+            Column {
+                Text(genre.name, style = MaterialTheme.typography.titleLarge)
+                Text(
+                    s.browseVideosCount(genre.videos.size),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Tone.muted,
+                )
+            }
+        }
+        items(genre.videos, key = { it.id }) { item ->
+            MediaCard(item = item, watched = null, onClick = { onPlay(item) })
+        }
+    }
 }
 
-/** Placeholder tiles while the next chats are read. */
+/** Two shimmer tiles while the genre pass has found nothing yet. */
 @Composable
 private fun CategoriesSkeleton() {
     val shimmer = com.tmplayer.ui.components.rememberShimmer()
@@ -161,7 +202,7 @@ private fun CategoriesSkeleton() {
         repeat(2) {
             com.tmplayer.ui.components.SkeletonBox(
                 shimmer,
-                Modifier.fillMaxWidth().height(148.dp).clip(RoundedCornerShape(16.dp)),
+                Modifier.fillMaxWidth().height(148.dp).clip(RoundedCornerShape(12.dp)),
             )
         }
     }

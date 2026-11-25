@@ -2034,7 +2034,7 @@ private fun Root() {
         // The television's top bar over Downloads, as it is over the browser's pages. Settings has
         // none: it opens from the account's menu as a screen of its own, as About and the PIN pad do.
         val tvBar = FormFactor.isTv(context)
-        val tvBarShown = tvBar && screen is Screen.Downloads
+        val tvBarShown = tvBar && (screen is Screen.Downloads || screen is Screen.Categories)
         val tvBarFocus = remember { androidx.compose.ui.focus.FocusRequester() }
         // Back from Settings to Downloads puts the remote back on the bar's picture, which opened it.
         var tvBarHold by remember { mutableStateOf(0) }
@@ -2243,13 +2243,21 @@ private fun Root() {
             is Screen.Categories -> {
                 // Back to Home, the tab the bar's Categories tab stands beside.
                 BackHandler(onBack = { browseTo(BrowseSection.of(BrowseTab.Home)) })
+                // The videos the genre pass looks at: the newest across every chat, the
+                // starred chats', and the viewer's own lists, each once.
+                val recentVideos = homeViewModel.recent.collectAsStateWithLifecycle().value.orEmpty()
+                val loadedVideos = homeViewModel.loaded.collectAsStateWithLifecycle().value.values.flatten()
+                val videos = remember(recentVideos, loadedVideos, continueWatching, watchedHistory, watchLater) {
+                    (recentVideos + loadedVideos
+                        + continueWatching.map { it.toMediaItem() }
+                        + watchedHistory.map { it.toMediaItem() }
+                        + watchLater.map { it.toMediaItem() })
+                        .distinctBy { it.id }.take(CATEGORIES_VIDEO_CAP)
+                }
                 CategoriesScreen(
-                    chats = chats,
-                    favorites = favorites,
-                    launchChatId = if (openLastChat) lastChatId else 0L,
-                    paging = chatsViewModel.paging.collectAsStateWithLifecycle().value,
-                    onMoreChats = chatsViewModel::loadMoreChats,
-                    onOpenChat = { openChat(it) },
+                    videos = videos,
+                    model = homeViewModel,
+                    onPlay = { play(it) },
                 )
             }
 
@@ -2367,7 +2375,7 @@ private fun Root() {
                         val stayOnBar = { railReturn = com.tmplayer.ui.browse.RailReturn.Settings }
                         com.tmplayer.ui.browse.TvTopBar(
                             nav = touchNav,
-                            current = null,
+                            current = if (screen is Screen.Categories) com.tmplayer.ui.browse.TvBarTab.Categories else null,
                             inProfile = screen is Screen.Downloads,
                             downloadsShown = screen is Screen.Downloads,
                             searchOpen = false,
