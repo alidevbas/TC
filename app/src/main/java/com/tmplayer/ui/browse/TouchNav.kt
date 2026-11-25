@@ -535,15 +535,6 @@ internal fun rememberTouchExploration(): Boolean {
 }
 
 /**
- * The bottom tabs: Home, Search, Downloads and Profile in one floating glass pill above the
- * navigation bar, centred and inset from the screen's edges, each its icon with its name under
- * it, as a tab bar has. The current tab sits on a rounded pill in the accent, which slides from
- * tab to tab. On a page behind the gear (Favourites, History, Watch later) no tab is lit.
- * Downloads wears the number running ([downloading]). Every press and the highlight are pills,
- * round like the row they sit in.
- */
-@Composable
-/**
  * Which slot of the bottom bar's highlight [destination] lights: Home and Chats share the
  * first slot, because Home stays lit while the Chats page beside it is up, then Categories,
  * Search, Downloads and Profile. A page behind the gear lights nothing. The one place the
@@ -558,6 +549,15 @@ internal fun barHighlightIndex(destination: TouchDestination?): Int? = when (des
     null -> null
 }
 
+/**
+ * The bottom tabs: Home, Categories, Search, Downloads and Profile in one floating glass
+ * pill above the navigation bar, centred and inset from the screen's edges, each its icon
+ * with its name under it, as a tab bar has. The current tab sits on a rounded pill in the
+ * accent, which slides from tab to tab. On a page behind the gear (Favourites, History,
+ * Watch later) no tab is lit. Downloads wears the number running ([downloading]). Every
+ * press and the highlight are pills, round like the row they sit in.
+ */
+@Composable
 private fun BottomTabs(
     current: TouchDestination?,
     downloading: Int,

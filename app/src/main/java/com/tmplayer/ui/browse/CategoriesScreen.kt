@@ -34,8 +34,8 @@ import com.tmplayer.data.MediaItem
 import com.tmplayer.ui.components.CoverArt
 import com.tmplayer.ui.components.GeneratedCover
 import com.tmplayer.ui.components.LocalBottomChrome
-import com.tmplayer.ui.components.LocalStrings
-import com.tmplayer.ui.components.TmIcons
+import com.tmplayer.ui.i18n.LocalStrings
+import com.tmplayer.ui.icons.TmIcons
 import com.tmplayer.ui.theme.Tone
 
 /**
