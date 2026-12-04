@@ -35,7 +35,10 @@ sealed interface ReelUpload {
  *
  * The picked content is copied to a temp file first, because TDLib takes a file path
  * ([InputFileLocal]) and a content URI's grant ends with the activity. The copy checks the free
- * space before it starts, and the temp file is deleted once the send has settled, sent or not.
+ * space before it starts, and the temp file is deleted once the send has settled. On a
+ * confirmation timeout it stays: TDLib may still be uploading from it, and the next upload's
+ * sweep clears it. Deleting it on a timeout killed the send itself, so a slow video failed
+ * with a slow answer and never arrived.
  * A video longer than a reel still uploads: it is in Saved Messages, it only does not show in
  * the feed, which is the classifier's call, not the upload's.
  */
@@ -56,6 +59,8 @@ object ReelsUpload {
             ?.takeIf { it.isNotEmpty() && it.length <= 5 && it.all { c -> c.isLetterOrDigit() } }
             ?: "mp4"
         val temp = File(folder, "reel-${System.currentTimeMillis()}.$extension")
+        // Set on a confirmation timeout only: the file may still be uploading in TDLib.
+        var keepTemp = false
         return try {
             val size = resolver.sizeOf(uri)
             val free = DiskInfo.of(folder).freeBytes
@@ -110,6 +115,10 @@ object ReelsUpload {
                         results[id]?.let { return@coroutineScope it }
                         delay(CONFIRM_STEP_MS)
                     }
+                    // No word from Telegram yet. The file may still be uploading in TDLib,
+                    // so the copy stays on disk for it: deleting it here would kill the send
+                    // we just gave up waiting for.
+                    keepTemp = true
                     results[id] ?: ReelUpload.Failed(L.commonSlowAnswer)
                 } finally {
                     ok.cancel()
@@ -122,15 +131,21 @@ object ReelsUpload {
             Logger.w("ReelsUpload", "Sending the reel failed", e)
             ReelUpload.Failed(Failures.humanise(e))
         } finally {
-            // Sent or not, the copy made for the upload does not stay on disk.
-            runCatching { temp.delete() }
+            // The copy goes once the send has settled. On a confirmation timeout it stays, so
+            // TDLib can finish uploading from it, and the next upload's sweep clears it.
+            if (!keepTemp) runCatching { temp.delete() }
         }
     }
 
-    /** Leftovers of an upload that never finished: cleared by the next upload. */
+    /** Leftovers of an upload that never finished: cleared by the next upload, once they are
+     * old enough that TDLib cannot still be uploading from them. A fresh leftover may be a
+     * timed-out send that is still going up, so only files older than an hour are cleared. */
     private fun sweep(folder: File) {
         runCatching {
-            folder.listFiles()?.filter { it.isFile && it.name.startsWith(FILE_PREFIX) }?.forEach { it.delete() }
+            val cutoff = System.currentTimeMillis() - SWEEP_AGE_MS
+            folder.listFiles()
+                ?.filter { it.isFile && it.name.startsWith(FILE_PREFIX) && it.lastModified() < cutoff }
+                ?.forEach { it.delete() }
         }
     }
 
@@ -214,8 +229,15 @@ object ReelsUpload {
 
     private const val FILE_PREFIX = "reel-"
     private const val COPY_CHUNK = 64 * 1024
-    private const val CONFIRM_TRIES = 15
+    /**
+     * How long Telegram's own word is waited for. A video file uploads in TDLib behind the
+     * send, so a short video on a slow connection takes minutes: 300 waits of 2 seconds is
+     * 10 minutes. The tiny backup's 30 seconds gave up while the file was still going up.
+     */
+    private const val CONFIRM_TRIES = 300
     private const val CONFIRM_STEP_MS = 2_000L
+    /** A leftover copy younger than this may still be uploading in TDLib, so sweep leaves it. */
+    private const val SWEEP_AGE_MS = 3_600_000L
 
     /** How long a connection is waited for before the send says it is offline. */
     private const val SESSION_TIMEOUT_MS = 5_000L
