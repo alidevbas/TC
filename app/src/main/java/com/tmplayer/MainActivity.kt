@@ -816,7 +816,7 @@ private fun Root() {
     }
     // One launch for both Reels pages (the phone's tab and the television's screen): a device
     // with no picker at all is told so, rather than failing silently.
-    val pickReel = {
+    val pickReel: () -> Unit = {
         runCatching {
             reelsPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
         }.onFailure {

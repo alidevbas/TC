@@ -3,6 +3,7 @@ package com.tmplayer.ui.browse
 import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.tmplayer.data.ChatRepository
 import com.tmplayer.data.Failures
 import com.tmplayer.data.MediaItem
