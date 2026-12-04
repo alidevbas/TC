@@ -8,6 +8,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.BackHandler
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.setContent
@@ -40,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.key
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -98,8 +101,8 @@ import androidx.compose.ui.graphics.toArgb
 import com.tmplayer.ui.theme.Tv
 import com.tmplayer.ui.auth.LoginScreen
 import com.tmplayer.ui.browse.BrowseScreen
-import com.tmplayer.ui.browse.CATEGORIES_VIDEO_CAP
-import com.tmplayer.ui.browse.CategoriesScreen
+import com.tmplayer.ui.browse.ReelsScreen
+import com.tmplayer.ui.browse.ReelsViewModel
 import com.tmplayer.ui.browse.TouchChrome
 import com.tmplayer.ui.browse.onChatsPage
 import com.tmplayer.ui.browse.TouchNav
@@ -201,7 +204,7 @@ private sealed interface Screen {
     data class Media(val chat: ChatSummary) : Screen
     data object Settings : Screen
     data object Downloads : Screen
-    data object Categories : Screen
+    data object Reels : Screen
     data object About : Screen
 
     /** The Add chats picker (HX27), a full screen of its own over whatever opened it. */
@@ -221,7 +224,7 @@ private val ScreenSaver = listSaver<Screen, Any>(
             is Screen.Chats -> listOf(SCREEN_CHATS)
             is Screen.Settings -> listOf(SCREEN_SETTINGS)
             is Screen.Downloads -> listOf(SCREEN_DOWNLOADS)
-            is Screen.Categories -> listOf(SCREEN_CATEGORIES)
+            is Screen.Reels -> listOf(SCREEN_REELS)
             is Screen.About -> listOf(SCREEN_ABOUT)
             is Screen.AddChats -> listOf(SCREEN_ADD_CHATS)
             is Screen.Media -> listOf(
@@ -246,7 +249,7 @@ private val ScreenSaver = listSaver<Screen, Any>(
             )
             SCREEN_SETTINGS -> Screen.Settings
             SCREEN_DOWNLOADS -> Screen.Downloads
-            SCREEN_CATEGORIES -> Screen.Categories
+            SCREEN_REELS -> Screen.Reels
             SCREEN_ABOUT -> Screen.About
             SCREEN_ADD_CHATS -> Screen.AddChats
             else -> Screen.Chats
@@ -258,7 +261,7 @@ private const val SCREEN_CHATS = "chats"
 private const val SCREEN_MEDIA = "media"
 private const val SCREEN_SETTINGS = "settings"
 private const val SCREEN_DOWNLOADS = "downloads"
-private const val SCREEN_CATEGORIES = "categories"
+private const val SCREEN_REELS = "reels"
 private const val SCREEN_ABOUT = "about"
 private const val SCREEN_ADD_CHATS = "add_chats"
 
@@ -270,14 +273,14 @@ private object TouchScreens {
         is Screen.Media -> SCREEN_MEDIA
         is Screen.Settings -> SCREEN_SETTINGS
         is Screen.Downloads -> SCREEN_DOWNLOADS
-        is Screen.Categories -> SCREEN_CATEGORIES
+        is Screen.Reels -> SCREEN_REELS
         is Screen.About -> SCREEN_ABOUT
         is Screen.AddChats -> SCREEN_ADD_CHATS
     }
 
     /**
      * Where a screen stands along the tabs, left to right, for which way the next one slides in:
-     * Home, Chats, Categories, Search, then Downloads. Null for a chat, Settings, About and the
+     * Home, Chats, Reels, Search, then Downloads. Null for a chat, Settings, About and the
      * Add chats picker, which are not places on the tabs: a chat and About change without a
      * slide, and Settings is pushed over whatever opened it ([isPushed]).
      */
@@ -285,10 +288,10 @@ private object TouchScreens {
         is Screen.Chats -> when {
             tab == null || tab.isHome -> 0
             tab.onChatsPage -> 1
-            tab == BrowseSection.of(BrowseTab.Categories) -> 2
+            tab == BrowseSection.of(BrowseTab.Reels) -> 2
             else -> 3
         }
-        is Screen.Categories -> 2
+        is Screen.Reels -> 2
         is Screen.Downloads -> 3
         is Screen.Settings, is Screen.Media, is Screen.About, is Screen.AddChats -> null
     }
@@ -794,6 +797,32 @@ private fun Root() {
                 ChatListViewModel(settings, com.tmplayer.data.PageQueries.cache) as T
         },
     )
+    // The Reels tab's feed and upload, held by the process like the chat list, so a send carries
+    // on while the viewer looks elsewhere and the feed is still there when they come back.
+    val reelsViewModel: ReelsViewModel = viewModel(
+        viewModelStoreOwner = ShellViewModels,
+        factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                ReelsViewModel(context.applicationContext) as T
+        },
+    )
+    // The video picker for a reel: the system photo picker where the device has it, the document
+    // picker on an older one (ActivityResultContracts.PickVisualMedia falls back to it).
+    val reelsPicker = androidx.activity.compose.rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia(),
+    ) { uri ->
+        if (uri != null) reelsViewModel.upload(uri)
+    }
+    // One launch for both Reels pages (the phone's tab and the television's screen): a device
+    // with no picker at all is told so, rather than failing silently.
+    val pickReel = {
+        runCatching {
+            reelsPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.VideoOnly))
+        }.onFailure {
+            android.widget.Toast.makeText(context, L.tracksNoFilePicker, android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
     // The mandatory chat choice (ChatsGate): an account that never chose which chats to show is
     // asked before the app, once the setup is done. While it is up (or briefly waits for the chat
     // list), nothing of the shell's own is offered: no update popup, What's new, language card,
@@ -2009,9 +2038,9 @@ private fun Root() {
                 val back = BrowseSection.decode(lastChatsKey)
                 browseTo(back ?: BrowseSection.of(BrowseTab.Chats))
             },
-            onCategories = {
+            onReels = {
                 touchChrome.searchCloseAsked = true
-                screen = Screen.Categories
+                screen = Screen.Reels
             },
             onSearch = {
                 screen = Screen.Chats
@@ -2036,19 +2065,7 @@ private fun Root() {
         // The television's top bar over Downloads, as it is over the browser's pages. Settings has
         // none: it opens from the account's menu as a screen of its own, as About and the PIN pad do.
         val tvBar = FormFactor.isTv(context)
-        val tvBarShown = tvBar && (screen is Screen.Downloads || screen is Screen.Categories)
-        // The videos the Categories page groups by genre, for the browser's rail tab and the
-        // bar's tab alike: the newest across every chat, the starred chats', and the viewer's
-        // own lists, each once.
-        val recentVideos = homeViewModel.recent.collectAsStateWithLifecycle().value.orEmpty()
-        val loadedVideos = homeViewModel.loaded.collectAsStateWithLifecycle().value.values.flatten()
-        val categoryVideos = remember(recentVideos, loadedVideos, continueWatching, watchedHistory, watchLater) {
-            (recentVideos + loadedVideos
-                + continueWatching.map { it.toMediaItem() }
-                + watchedHistory.map { it.toMediaItem() }
-                + watchLater.map { it.toMediaItem() })
-                .distinctBy { it.id }.take(CATEGORIES_VIDEO_CAP)
-        }
+        val tvBarShown = tvBar && (screen is Screen.Downloads || screen is Screen.Reels)
         val tvBarFocus = remember { androidx.compose.ui.focus.FocusRequester() }
         // Back from Settings to Downloads puts the remote back on the bar's picture, which opened it.
         var tvBarHold by remember { mutableStateOf(0) }
@@ -2143,8 +2160,6 @@ private fun Root() {
                     folders = folders,
                     homeRows = homeRows,
                     homeRowsReady = homeViewModel.rowsSettled,
-                    categoryVideos = categoryVideos,
-                    homeViewModel = homeViewModel,
                     homeLayout = homeLayout ?: com.tmplayer.data.HomeLayout(),
                     onOpenHomeSettings = {
                         openSettings()
@@ -2175,6 +2190,8 @@ private fun Root() {
                     onSearched = { settings.addRecentSearch(it) },
                     namedLists = namedLists,
                     listsStore = watchedStore.lists,
+                    reelsViewModel = reelsViewModel,
+                    onReelsUpload = pickReel,
                 )
             }
 
@@ -2256,13 +2273,12 @@ private fun Root() {
                 }
             }
 
-            is Screen.Categories -> {
-                // Back to Home, the tab the bar's Categories tab stands beside.
+            is Screen.Reels -> {
+                // Back to Home, the tab the bar's Reels tab stands beside.
                 BackHandler(onBack = { browseTo(BrowseSection.of(BrowseTab.Home)) })
-                CategoriesScreen(
-                    videos = categoryVideos,
-                    model = homeViewModel,
-                    onPlay = { play(it) },
+                ReelsScreen(
+                    viewModel = reelsViewModel,
+                    onUpload = pickReel,
                 )
             }
 
@@ -2380,7 +2396,7 @@ private fun Root() {
                         val stayOnBar = { railReturn = com.tmplayer.ui.browse.RailReturn.Settings }
                         com.tmplayer.ui.browse.TvTopBar(
                             nav = touchNav,
-                            current = if (screen is Screen.Categories) com.tmplayer.ui.browse.TvBarTab.Categories else null,
+                            current = if (screen is Screen.Reels) com.tmplayer.ui.browse.TvBarTab.Reels else null,
                             inProfile = screen is Screen.Downloads,
                             downloadsShown = screen is Screen.Downloads,
                             searchOpen = false,

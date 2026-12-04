@@ -277,10 +277,6 @@ internal fun BrowseScreen(
     /** Home's rows, built by [com.tmplayer.data.HomeRows] from what has loaded so far. */
     homeRows: List<HomeRow> = emptyList(),
     homeRowsReady: Boolean = true,
-    /** The videos the Categories tab groups by genre: the newest across every chat, the starred chats', and the viewer's own lists. */
-    categoryVideos: List<MediaItem> = emptyList(),
-    /** Home's view model, for the Categories pass, which waits while a video plays. */
-    homeViewModel: HomeViewModel,
     /** Which of Home's rows Settings has on: the carousel, and every row off for the all-off card. */
     homeLayout: com.tmplayer.data.HomeLayout = com.tmplayer.data.HomeLayout(),
     /** Settings, on its Home page. */
@@ -317,6 +313,10 @@ internal fun BrowseScreen(
     namedLists: List<com.tmplayer.data.VisibleList>? = null,
     /** Where they are kept; null leaves the lists' page out (a preview, a test). */
     listsStore: com.tmplayer.data.ListsStore? = null,
+    /** The Reels tab's feed and upload; null in a preview or fixture, where the tab stays empty. */
+    reelsViewModel: ReelsViewModel? = null,
+    /** Opens the video picker for a reel. */
+    onReelsUpload: () -> Unit = {},
 ) {
     val s = LocalStrings.current
     // The lists' page, by the list it opens on ("" for the first); null while it is closed.
@@ -977,14 +977,16 @@ internal fun BrowseScreen(
     val pane: @Composable (BrowseSection) -> Unit = { tab ->
         val under = if (tab.isHome && state !is UiState.Content) LocalUnderStatusBar.current else 0.dp
         Box(Modifier.fillMaxSize().padding(top = under)) {
-            if (tab == BrowseSection.of(BrowseTab.Categories)) {
-                // The genre cards, not the chat list: they carry their own loading and empty
-                // states, so they stand outside the scaffold that loads the chats.
-                CategoriesScreen(
-                    videos = categoryVideos,
-                    model = homeViewModel,
-                    onPlay = { item -> onPlayMedia(item, "") },
-                )
+            if (tab == BrowseSection.of(BrowseTab.Reels)) {
+                // The reels page, not the chat list: it carries its own empty state and upload
+                // button, so it stands outside the scaffold that loads the chats.
+                val reels = reelsViewModel
+                if (reels != null) {
+                    ReelsScreen(
+                        viewModel = reels,
+                        onUpload = onReelsUpload,
+                    )
+                }
             } else {
                 paneOf(tab)
             }
@@ -1007,8 +1009,8 @@ internal fun BrowseScreen(
                 val chats = (state as? UiState.Content)?.value?.chats
                 when {
                     section.isHome -> 0
-                    // Categories carries no count of its own: its groups are counted on the page.
-                    section == BrowseSection.of(BrowseTab.Categories) -> 0
+                    // Reels carries no count of its own: the feed is a pager, not a list.
+                    section == BrowseSection.of(BrowseTab.Reels) -> 0
                     section.listsVideos -> when (historyTab) {
                         HistoryTab.Continue -> continuing.size
                         HistoryTab.Watched -> watchedHistory.size

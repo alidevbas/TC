@@ -116,14 +116,14 @@ import com.tmplayer.ui.theme.floatingBorder
 import com.tmplayer.ui.theme.rememberReducedMotion
 
 /**
- * Where the phone's top tabs can take the viewer: Home, Categories (a tab that opens the
- * categories page), Search (a tab that opens the search page rather than a page of its own),
+ * Where the phone's top tabs can take the viewer: Home, Reels (a tab that opens the
+ * reels page), Search (a tab that opens the search page rather than a page of its own),
  * Downloads, and Profile (Settings, with the account, Sign out and About). Chats is no tab:
  * it is the page beside Home, reached by swiping from it, and Home stays lit while it is up.
  * Your lists are behind the gear at the top end of Home and of the Downloads page
  * ([YouGearButton]).
  */
-internal enum class TouchDestination { Home, Chats, Categories, Search, Downloads, Profile }
+internal enum class TouchDestination { Home, Chats, Reels, Search, Downloads, Profile }
 
 /**
  * What the top tabs and the popover behind the picture show and do, the same on every page
@@ -141,8 +141,8 @@ internal class TouchNav(
     val updateVersion: String?,
     val onHome: () -> Unit,
     val onChats: () -> Unit,
-    /** The categories page, from the bar's Categories tab. */
-    val onCategories: () -> Unit = {},
+    /** The reels page, from the bar's Reels tab. */
+    val onReels: () -> Unit = {},
     val onSearch: () -> Unit,
     /** Settings, from the gear's card (the phone), the picture's menu (the television, the desktop). */
     val onSettings: () -> Unit,
@@ -219,7 +219,7 @@ internal fun TouchPage(spec: TouchPageSpec?) {
 }
 
 /**
- * The phone's bottom tabs, hosted once over every page: Home, Categories, Search, Downloads
+ * The phone's bottom tabs, hosted once over every page: Home, Reels, Search, Downloads
  * (badged with how many are running) and Profile, with the card of Favourites, History, Watch
  * later, Settings and Update behind the gear ([YouGearButton]).
  *
@@ -293,7 +293,7 @@ internal fun TouchNavHost(
                 ) { content() }
             }
 
-            // The tabs, at the foot above the navigation bar: Home, Categories, Search,
+            // The tabs, at the foot above the navigation bar: Home, Reels, Search,
             // Downloads and Profile, with the highlight sliding from tab to tab.
             AnimatedVisibility(
                 visible = tabsShown,
@@ -305,7 +305,7 @@ internal fun TouchNavHost(
                     current = spec?.current,
                     downloading = nav.downloadCount,
                     onHome = retap(TouchDestination.Home, nav.onHome),
-                    onCategories = retap(TouchDestination.Categories, nav.onCategories),
+                    onReels = retap(TouchDestination.Reels, nav.onReels),
                     onSearch = nav.onSearch,
                     onDownloads = retap(TouchDestination.Downloads, nav.onDownloads),
                     onProfile = retap(TouchDestination.Profile, nav.onSettings),
@@ -536,13 +536,13 @@ internal fun rememberTouchExploration(): Boolean {
 
 /**
  * Which slot of the bottom bar's highlight [destination] lights: Home and Chats share the
- * first slot, because Home stays lit while the Chats page beside it is up, then Categories,
+ * first slot, because Home stays lit while the Chats page beside it is up, then Reels,
  * Search, Downloads and Profile. A page behind the gear lights nothing. The one place the
  * bar's order is written down, so the bar and its tests read the same slots.
  */
 internal fun barHighlightIndex(destination: TouchDestination?): Int? = when (destination) {
     TouchDestination.Home, TouchDestination.Chats -> 0
-    TouchDestination.Categories -> 1
+    TouchDestination.Reels -> 1
     TouchDestination.Search -> 2
     TouchDestination.Downloads -> 3
     TouchDestination.Profile -> 4
@@ -550,7 +550,7 @@ internal fun barHighlightIndex(destination: TouchDestination?): Int? = when (des
 }
 
 /**
- * The bottom tabs: Home, Categories, Search, Downloads and Profile in one floating glass
+ * The bottom tabs: Home, Reels, Search, Downloads and Profile in one floating glass
  * pill above the navigation bar, centred and inset from the screen's edges, each its icon
  * with its name under it, as a tab bar has. The current tab sits on a rounded pill in the
  * accent, which slides from tab to tab. On a page behind the gear (Favourites, History,
@@ -562,7 +562,7 @@ private fun BottomTabs(
     current: TouchDestination?,
     downloading: Int,
     onHome: () -> Unit,
-    onCategories: () -> Unit,
+    onReels: () -> Unit,
     onSearch: () -> Unit,
     onDownloads: () -> Unit,
     onProfile: () -> Unit,
@@ -620,7 +620,7 @@ private fun BottomTabs(
             )
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 BottomTabButton(TmIcons.Home, s.browseTabHome, index == 0, onHome, Modifier.weight(1f))
-                BottomTabButton(TmIcons.Grid, s.browseTabCategories, index == 1, onCategories, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Play, s.browseTabReels, index == 1, onReels, Modifier.weight(1f))
                 BottomTabButton(TmIcons.Search, s.commonSearch, index == 2, onSearch, Modifier.weight(1f))
                 BottomTabButton(
                     TmIcons.Download,

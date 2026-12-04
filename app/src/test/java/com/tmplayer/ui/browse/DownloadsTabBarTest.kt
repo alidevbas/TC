@@ -45,7 +45,7 @@ import java.io.File
 
 /**
  * Downloads as a place of its own on the phone (R2): the floating bar's five places (Home,
- * Categories, Search, Downloads, Profile), the number running on Downloads, no profile picture,
+ * Reels, Search, Downloads, Profile), the number running on Downloads, no profile picture,
  * and the gear that opens the card of Favourites, History, Watch later and Settings, which has
  * no Downloads row any more. PNGs under `build/device-test/downloads-tab/` for checking by eye,
  * at a normal and twice the font.
@@ -74,7 +74,7 @@ class DownloadsTabBarTest {
         updateVersion = null,
         onHome = { calls += "home" },
         onChats = { calls += "chats" },
-        onCategories = { calls += "categories" },
+        onReels = { calls += "reels" },
         onSearch = { calls += "search" },
         onSettings = { calls += "settings" },
         onFavourites = { calls += "favourites" },
@@ -128,7 +128,7 @@ class DownloadsTabBarTest {
     fun `the bar has five places and no profile picture`() {
         show(running = 0, current = TouchDestination.Home)
         rule.onNodeWithContentDescription(L.browseTabHome).assertIsDisplayed().assertIsSelected()
-        rule.onNodeWithContentDescription(L.browseTabCategories).assertIsDisplayed()
+        rule.onNodeWithContentDescription(L.browseTabReels).assertIsDisplayed()
         rule.onNodeWithContentDescription(L.commonSearch).assertIsDisplayed()
         downloadsButton(0).assertIsDisplayed()
         rule.onNodeWithContentDescription(L.navProfileTab).assertIsDisplayed()
@@ -228,7 +228,7 @@ class DownloadsTabBarTest {
     fun `a narrow phone at twice the font size keeps all five places on the bar`() {
         show(running = 12, current = TouchDestination.Downloads, fontScale = 2f)
         rule.onNodeWithContentDescription(L.browseTabHome).assertIsDisplayed()
-        rule.onNodeWithContentDescription(L.browseTabCategories).assertIsDisplayed()
+        rule.onNodeWithContentDescription(L.browseTabReels).assertIsDisplayed()
         rule.onNodeWithContentDescription(L.commonSearch).assertIsDisplayed()
         downloadsButton(12).assertIsDisplayed()
         rule.onNodeWithContentDescription(L.navProfileTab).assertIsDisplayed()
@@ -248,7 +248,7 @@ class DownloadsTabBarTest {
         assertEquals(0, barHighlightIndex(TouchDestination.Home))
         // Chats is the page beside Home, so Home stays lit while it is up.
         assertEquals(0, barHighlightIndex(TouchDestination.Chats))
-        assertEquals(1, barHighlightIndex(TouchDestination.Categories))
+        assertEquals(1, barHighlightIndex(TouchDestination.Reels))
         assertEquals(2, barHighlightIndex(TouchDestination.Search))
         assertEquals(3, barHighlightIndex(TouchDestination.Downloads))
         assertEquals(4, barHighlightIndex(TouchDestination.Profile))
@@ -258,28 +258,28 @@ class DownloadsTabBarTest {
 
     @Test
     @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-night-xhdpi")
-    fun `from Home the Categories button opens Categories`() {
+    fun `from Home the Reels button opens Reels`() {
         show(running = 0, current = TouchDestination.Home)
-        rule.onNodeWithContentDescription(L.browseTabCategories).performClick()
+        rule.onNodeWithContentDescription(L.browseTabReels).performClick()
         rule.waitForIdle()
-        assertEquals(listOf("categories"), calls)
+        assertEquals(listOf("reels"), calls)
     }
 
     @Test
     @Config(sdk = [35], qualifiers = "w411dp-h891dp-port-night-xhdpi")
-    fun `on the Categories page its button is the lit one, and pressing it again goes to the top, not nowhere`() {
-        val chrome = show(running = 0, current = TouchDestination.Categories)
-        rule.onNodeWithContentDescription(L.browseTabCategories).assertIsDisplayed().assertIsSelected()
+    fun `on the Reels page its button is the lit one, and pressing it again goes to the top, not nowhere`() {
+        val chrome = show(running = 0, current = TouchDestination.Reels)
+        rule.onNodeWithContentDescription(L.browseTabReels).assertIsDisplayed().assertIsSelected()
         rule.onNodeWithContentDescription(L.browseTabHome).assertIsNotSelected()
         val reselected = mutableListOf<TouchDestination>()
         val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch {
             chrome.reselected.collect { reselected += it }
         }
-        rule.onNodeWithContentDescription(L.browseTabCategories).performClick()
+        rule.onNodeWithContentDescription(L.browseTabReels).performClick()
         rule.waitForIdle()
         job.cancel()
         // Already there: the page is told to go to its top, and the app is not asked to open it again.
-        assertEquals(listOf(TouchDestination.Categories), reselected)
+        assertEquals(listOf(TouchDestination.Reels), reselected)
         assertTrue(calls.isEmpty())
     }
 }

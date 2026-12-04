@@ -42,9 +42,9 @@ class TouchRoutesTest {
         assertEquals(0, barHighlightIndex(TouchDestination.Home))
         // Chats is the page beside Home, so Home stays lit while it is up.
         assertEquals(0, barHighlightIndex(TouchDestination.Chats))
-        assertEquals(1, barHighlightIndex(TouchDestination.Categories))
+        assertEquals(1, barHighlightIndex(TouchDestination.Reels))
         assertEquals(2, barHighlightIndex(TouchDestination.Search))
-        // Home, Categories, Search, then Downloads: the fourth slot.
+        // Home, Reels, Search, then Downloads: the fourth slot.
         assertEquals(3, barHighlightIndex(TouchDestination.Downloads))
         assertEquals(4, barHighlightIndex(TouchDestination.Profile))
         // A page behind the gear (Favourites, History, Watch later) lights nothing.
