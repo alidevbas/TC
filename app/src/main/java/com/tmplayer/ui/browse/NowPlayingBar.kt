@@ -104,7 +104,7 @@ fun NowPlayingBar(viewModel: MusicPlayerViewModel) {
                 IconButton(onClick = { viewModel.togglePlay() }) {
                     Icon(
                         if (isPlaying) TmIcons.Pause else TmIcons.Play,
-                        contentDescription = if (isPlaying) s.player_pause else s.player_play,
+                        contentDescription = if (isPlaying) s.playerPause else s.playerPlay,
                     )
                 }
             }
@@ -154,7 +154,7 @@ private fun NowPlayingScreen(viewModel: MusicPlayerViewModel, onClose: () -> Uni
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = onClose) {
-                        Icon(TmIcons.ChevronDown, contentDescription = s.common_close)
+                        Icon(TmIcons.ChevronDown, contentDescription = s.commonClose)
                     }
                     Text(s.musicNowPlaying, style = MaterialTheme.typography.titleMedium)
                 }
@@ -218,7 +218,7 @@ private fun NowPlayingScreen(viewModel: MusicPlayerViewModel, onClose: () -> Uni
                                 modifier = Modifier.weight(1f),
                             )
                             IconButton(onClick = { viewModel.clearError() }) {
-                                Icon(TmIcons.Close, contentDescription = s.common_dismiss)
+                                Icon(TmIcons.Close, contentDescription = s.commonDismiss)
                             }
                         }
                     }
@@ -236,7 +236,7 @@ private fun NowPlayingScreen(viewModel: MusicPlayerViewModel, onClose: () -> Uni
                             )
                         }
                         IconButton(onClick = { viewModel.previous() }) {
-                            Icon(TmIcons.SkipPrevious, contentDescription = s.player_previous)
+                            Icon(TmIcons.SkipPrevious, contentDescription = s.playerPrevious)
                         }
                         IconButton(
                             onClick = { viewModel.togglePlay() },
@@ -244,12 +244,12 @@ private fun NowPlayingScreen(viewModel: MusicPlayerViewModel, onClose: () -> Uni
                         ) {
                             Icon(
                                 if (isPlaying) TmIcons.Pause else TmIcons.Play,
-                                contentDescription = if (isPlaying) s.player_pause else s.player_play,
+                                contentDescription = if (isPlaying) s.playerPause else s.playerPlay,
                                 modifier = Modifier.size(36.dp),
                             )
                         }
                         IconButton(onClick = { viewModel.next() }) {
-                            Icon(TmIcons.SkipNext, contentDescription = s.player_next)
+                            Icon(TmIcons.SkipNext, contentDescription = s.playerNext)
                         }
                         IconButton(onClick = { viewModel.cycleRepeat() }) {
                             Box(Modifier.size(24.dp)) {
