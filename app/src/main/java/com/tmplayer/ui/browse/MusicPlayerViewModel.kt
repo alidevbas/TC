@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -143,6 +144,9 @@ class MusicPlayerViewModel(
 
     private val settings by lazy { SettingsStore(appContext) }
 
+    /** Whether the app lock asks on open: the session then names no track, like the video player. */
+    private var sessionPrivate = false
+
     /** The TDLib client the player streams through, or null before the first play. */
     private var client: TdlClient? = null
 
@@ -212,6 +216,18 @@ class MusicPlayerViewModel(
                 val durationMs = player.duration
                 if (durationMs > 0) _durationSec.value = (durationMs / 1000).toInt()
                 _positionSec.value = (player.currentPosition / 1000).toInt()
+            }
+        }
+        // The app lock asks on open: the session names no track, so a change while music plays
+        // re-names the queue at once.
+        viewModelScope.launch {
+            runCatching {
+                settings.appLock.collect { lock ->
+                    val private = lock.pinSet && lock.onOpen
+                    if (private == sessionPrivate) return@collect
+                    sessionPrivate = private
+                    refreshQueueMetadata()
+                }
             }
         }
     }
@@ -446,12 +462,60 @@ class MusicPlayerViewModel(
         releasing = false
     }
 
+    /** Rebuilds the queue's items with the lock's current metadata, keeping the track playing. */
+    private fun refreshQueueMetadata() {
+        val player = exo ?: return
+        val tracks = _queue.value
+        if (tracks.isEmpty()) return
+        viewModelScope.launch {
+            val items = mediaItems(tracks)
+            // Same files, only the names change: the player keeps its place in the track.
+            player.replaceMediaItems(0, items.size, items)
+        }
+    }
+
+    /**
+     * The item's name for the notification and the lock screen. With the app lock on, no track
+     * is named at all: every field is set, blank where there is nothing to say, because Media3
+     * fills an unset one from the file's own tags.
+     */
+    private fun trackMetadata(display: TrackDisplay, private: Boolean): MediaMetadata =
+        if (private) {
+            MediaMetadata.Builder()
+                .setTitle(appContext.applicationInfo.loadLabel(appContext.packageManager))
+                .setDisplayTitle("")
+                .setArtist("")
+                .setAlbumTitle("")
+                .setSubtitle("")
+                .setDescription("")
+                .build()
+        } else {
+            MediaMetadata.Builder()
+                .setTitle(display.title)
+                .setDisplayTitle(display.title)
+                .setArtist(display.performer)
+                .setAlbumTitle("")
+                .setSubtitle("")
+                .setDescription("")
+                .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+                .build()
+        }
+
     /**
      * The queue as the player's items: a downloaded copy's own file where one is on the device,
      * the Telegram stream otherwise, each named for the notification and the lock screen.
      */
     private suspend fun mediaItems(tracks: List<MediaItem>): List<Media3Item> =
         withContext(Dispatchers.IO) {
+            // The lock's word now, not the last one seen: a track started with the lock on
+            // must not name itself on the lock screen.
+            val private = try {
+                settings.appLock.first().let { it.pinSet && it.onOpen }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                sessionPrivate
+            }.also { sessionPrivate = it }
             val records = try {
                 settings.downloadsNow()
             } catch (e: CancellationException) {
@@ -474,17 +538,7 @@ class MusicPlayerViewModel(
                 Media3Item.Builder()
                     .setUri(uri)
                     .setMediaId(track.id)
-                    .setMediaMetadata(
-                        MediaMetadata.Builder()
-                            .setTitle(display.title)
-                            .setDisplayTitle(display.title)
-                            .setArtist(display.performer)
-                            .setAlbumTitle("")
-                            .setSubtitle("")
-                            .setDescription("")
-                            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
-                            .build(),
-                    )
+                    .setMediaMetadata(trackMetadata(display, private))
                     .build()
             }
         }
