@@ -3,6 +3,7 @@ package com.tmplayer.ui.browse
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,12 +16,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,13 +95,13 @@ internal fun MusicScreen(viewModel: MusicViewModel) {
                 color = Tone.text,
                 modifier = Modifier.weight(1f),
             )
-            Button(onClick = { showPicker = true }) {
+            TextButton(onClick = { showPicker = true }) {
                 Text(s.musicChannelsTitle)
             }
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         ) {
             OutlinedTextField(
                 value = query,
@@ -109,15 +112,18 @@ internal fun MusicScreen(viewModel: MusicViewModel) {
                 modifier = Modifier.weight(1f),
             )
             Spacer(Modifier.width(8.dp))
-            if (favouritesOnly) {
-                Button(onClick = { viewModel.setFavouritesOnly(false) }) {
-                    Text(s.musicFavourites)
-                }
-            } else {
-                OutlinedButton(onClick = { viewModel.setFavouritesOnly(true) }) {
-                    Text(s.musicFavourites)
-                }
-            }
+            FilterChip(
+                selected = favouritesOnly,
+                onClick = { viewModel.setFavouritesOnly(!favouritesOnly) },
+                label = { Text(s.musicFavourites) },
+                leadingIcon = {
+                    Icon(
+                        if (favouritesOnly) TmIcons.Star else TmIcons.StarOutline,
+                        contentDescription = null,
+                        modifier = Modifier.size(FilterChipDefaults.IconSize),
+                    )
+                },
+            )
         }
 
         val content = library as? MusicLibrary.Content
@@ -325,7 +331,13 @@ private fun MusicTrackList(
             }
         }
     }
-    LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+    LazyColumn(
+        state = listState,
+        modifier = Modifier.fillMaxSize(),
+        // The list ends above the tabs and the mini player, so the last tracks are never
+        // half under them.
+        contentPadding = PaddingValues(bottom = LocalBottomChrome.current + 16.dp),
+    ) {
         items(tracks, key = { it.id }) { track ->
             MusicTrackRow(
                 track = track,

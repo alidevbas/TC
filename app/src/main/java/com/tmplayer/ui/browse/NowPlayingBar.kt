@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -291,7 +292,12 @@ private fun NowPlayingScreen(viewModel: MusicPlayerViewModel, onClose: () -> Uni
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
-                LazyColumn(Modifier.weight(1f)) {
+                LazyColumn(
+                    Modifier.weight(1f),
+                    // The queue ends above the navigation bar, so the last row is never half
+                    // under it.
+                    contentPadding = PaddingValues(bottom = 16.dp),
+                ) {
                     itemsIndexed(items = queue, key = { _, item -> item.id }) { index, item ->
                         QueueRow(
                             item = item,

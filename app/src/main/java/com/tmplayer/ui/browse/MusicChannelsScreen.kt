@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tmplayer.data.ChatSummary
+import com.tmplayer.ui.components.LocalBottomChrome
 import com.tmplayer.ui.i18n.LocalStrings
 import com.tmplayer.ui.icons.TmIcons
 import com.tmplayer.ui.theme.Tone
@@ -155,7 +157,12 @@ internal fun MusicChannelsScreen(
                             modifier = Modifier.align(Alignment.Center).padding(24.dp),
                         )
                     } else {
-                        LazyColumn(Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            Modifier.fillMaxSize(),
+                            // The list ends above the tabs and the mini player, so the last
+                            // channels are never half under them.
+                            contentPadding = PaddingValues(bottom = LocalBottomChrome.current + 16.dp),
+                        ) {
                             items(rows, key = { it.id }) { channel ->
                                 MusicChannelRow(
                                     channel = channel,
