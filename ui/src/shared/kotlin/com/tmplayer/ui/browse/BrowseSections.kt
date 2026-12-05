@@ -14,7 +14,7 @@ import com.tmplayer.ui.icons.TmIcons
 /**
  * The sidebar's built-in sections, in the order they appear.
  *
- * Seven fixed entries in all, with Downloads: Home, History, Favourites and Reels for the
+ * Eight fixed entries in all, with Downloads: Home, History, Favourites, Reels and Music for the
  * viewer's own watching, then Chats and Saved Messages. Chats used to be eight entries (Recent,
  * Unread, Saved, Channels, Groups, People, All, Archived) that were all one list filtered six
  * ways, so the six filters are now the [ChatFilter] chips over that one list, and Continue and
@@ -28,6 +28,8 @@ enum class BrowseTab(val icon: ImageVector) {
     Favorites(TmIcons.StarOutline),
     /** Short vertical videos from Saved Messages, newest first. */
     Reels(TmIcons.Play),
+    /** Music from the channels the viewer picked, newest first. */
+    Music(TmIcons.Audio),
     /** Every chat, narrowed by the [ChatFilter] chips. */
     Chats(TmIcons.Chats),
     /** Saved Messages, apart from Chats because it is the video library most people keep. */
@@ -40,6 +42,7 @@ enum class BrowseTab(val icon: ImageVector) {
         History -> L.browseTabHistory
         Favorites -> L.browseTabFavourites
         Reels -> L.browseTabReels
+        Music -> L.browseTabMusic
         Chats -> L.browseTabChats
         Saved -> L.browseTabSaved
     }
@@ -50,6 +53,7 @@ enum class BrowseTab(val icon: ImageVector) {
         History -> L.browseTabHistoryHeading
         Favorites -> L.browseTabFavouritesHeading
         Reels -> L.browseTabReelsHeading
+        Music -> L.browseTabMusicHeading
         Chats -> L.browseTabChatsHeading
         Saved -> L.browseTabSavedHeading
     }
@@ -60,6 +64,7 @@ enum class BrowseTab(val icon: ImageVector) {
         History -> L.browseTabHistoryBlurb
         Favorites -> L.browseTabFavouritesBlurb
         Reels -> L.browseTabReelsBlurb
+        Music -> L.browseTabMusicBlurb
         Chats -> L.browseTabChatsBlurb
         Saved -> L.browseTabSavedBlurb
     }
@@ -252,7 +257,7 @@ sealed interface BrowseSection {
 /**
  * Every place the browser can show, Home first, then the viewer's folders.
  *
- * The sidebar offers the fixed entries ([navGroups]): Home, History, Favourites, Reels and
+ * The sidebar offers the fixed entries ([navGroups]): Home, History, Favourites, Reels, Music and
  * Chats. The folders are not sidebar entries but chips on the Chats page ([chatPageChips]), so
  * they are listed here for the page to find a remembered folder by, not for a rail to draw. Saved
  * Messages has no entry of its own: it is a chat among the others, and the People chip lists it.
@@ -262,6 +267,7 @@ fun browseSections(folders: List<ChatFolderSummary>): List<BrowseSection> = buil
     add(BrowseSection.of(BrowseTab.History))
     add(BrowseSection.of(BrowseTab.Favorites))
     add(BrowseSection.of(BrowseTab.Reels))
+    add(BrowseSection.of(BrowseTab.Music))
     add(BrowseSection.of(BrowseTab.Chats))
     folders.forEach { add(BrowseSection.Folder(it.id, it.title)) }
 }
@@ -388,8 +394,8 @@ fun filterChats(
                 // also has an entry of its own.
                 ChatFilter.People -> listed.filter { it.kind == ChatKind.Direct || it.kind == ChatKind.Saved }
             }
-            // History and Reels are lists of videos, not chats, and Home is rows; none reaches this filter.
-            BrowseTab.Home, BrowseTab.History, BrowseTab.Reels -> listed
+            // History, Reels and Music are no list of chats, and Home is rows; none reaches this filter.
+            BrowseTab.Home, BrowseTab.History, BrowseTab.Reels, BrowseTab.Music -> listed
         }
     }
     val ordered = if (section.isChats && sort == ChatSort.Name) {

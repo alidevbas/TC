@@ -117,13 +117,14 @@ import com.tmplayer.ui.theme.rememberReducedMotion
 
 /**
  * Where the phone's top tabs can take the viewer: Home, Reels (a tab that opens the
- * reels page), Search (a tab that opens the search page rather than a page of its own),
+ * reels page), Music (a tab that opens the music page), Search (a tab that opens the search
+ * page rather than a page of its own),
  * Downloads, and Profile (Settings, with the account, Sign out and About). Chats is no tab:
  * it is the page beside Home, reached by swiping from it, and Home stays lit while it is up.
  * Your lists are behind the gear at the top end of Home and of the Downloads page
  * ([YouGearButton]).
  */
-internal enum class TouchDestination { Home, Chats, Reels, Search, Downloads, Profile }
+internal enum class TouchDestination { Home, Chats, Reels, Music, Search, Downloads, Profile }
 
 /**
  * What the top tabs and the popover behind the picture show and do, the same on every page
@@ -143,6 +144,8 @@ internal class TouchNav(
     val onChats: () -> Unit,
     /** The reels page, from the bar's Reels tab. */
     val onReels: () -> Unit = {},
+    /** The music page, from the bar's Music tab. */
+    val onMusic: () -> Unit = {},
     val onSearch: () -> Unit,
     /** Settings, from the gear's card (the phone), the picture's menu (the television, the desktop). */
     val onSettings: () -> Unit,
@@ -219,7 +222,7 @@ internal fun TouchPage(spec: TouchPageSpec?) {
 }
 
 /**
- * The phone's bottom tabs, hosted once over every page: Home, Reels, Search, Downloads
+ * The phone's bottom tabs, hosted once over every page: Home, Reels, Music, Search, Downloads
  * (badged with how many are running) and Profile, with the card of Favourites, History, Watch
  * later, Settings and Update behind the gear ([YouGearButton]).
  *
@@ -239,6 +242,11 @@ internal fun TouchNavHost(
     /** The connection banner, drawn at the foot and never over the tabs (R4, 9.1); [bannerShown] says when. */
     bannerShown: Boolean = false,
     banner: @Composable () -> Unit = {},
+    /**
+     * The mini player, a strip above the tabs while music plays; null where there is none.
+     * It decides its own visibility, so a silent one draws nothing and keeps no room.
+     */
+    miniPlayer: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val reduced = rememberReducedMotion() || Motion.reduced
@@ -271,6 +279,13 @@ internal fun TouchNavHost(
     val bannerRoom = if (bannerShown) bannerHeight + BAR_GAP else 0.dp
     // Its foot: at the window's foot, above the tabs when they show, else above the navigation bar.
     val bannerFoot = navigationBar + tabsFoot + BAR_MARGIN
+    // The mini player, a strip above the tabs while music plays: its own height, measured, so
+    // the pages end above it and nothing it covers is lost. It sits above the banner when one
+    // shows, so a connection notice never covers what is playing.
+    var miniPlayerHeight by remember { mutableStateOf(0.dp) }
+    val miniPlayerShown = tabsShown && miniPlayer != null
+    // Nothing while the bar draws nothing: a silent player keeps no room at the foot.
+    val miniPlayerRoom = if (miniPlayerShown && miniPlayerHeight > 0.dp) miniPlayerHeight + BAR_GAP else 0.dp
 
     // A press on the tab of the page already on screen takes that page back to its top, as a
     // tab bar does everywhere else; a press on any other tab goes there.
@@ -281,7 +296,7 @@ internal fun TouchNavHost(
     SharedTransitionLayout(Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize()) {
             CompositionLocalProvider(
-                LocalBottomChrome provides room + bannerRoom,
+                LocalBottomChrome provides room + bannerRoom + miniPlayerRoom,
                 com.tmplayer.ui.components.LocalBannerRoom provides bannerRoom,
                 LocalTouchChrome provides chrome,
                 LocalTouchShared provides this@SharedTransitionLayout,
@@ -293,7 +308,7 @@ internal fun TouchNavHost(
                 ) { content() }
             }
 
-            // The tabs, at the foot above the navigation bar: Home, Reels, Search,
+            // The tabs, at the foot above the navigation bar: Home, Reels, Music, Search,
             // Downloads and Profile, with the highlight sliding from tab to tab.
             AnimatedVisibility(
                 visible = tabsShown,
@@ -306,12 +321,31 @@ internal fun TouchNavHost(
                     downloading = nav.downloadCount,
                     onHome = retap(TouchDestination.Home, nav.onHome),
                     onReels = retap(TouchDestination.Reels, nav.onReels),
+                    onMusic = retap(TouchDestination.Music, nav.onMusic),
                     onSearch = nav.onSearch,
                     onDownloads = retap(TouchDestination.Downloads, nav.onDownloads),
                     onProfile = retap(TouchDestination.Profile, nav.onSettings),
                     hazeState = hazeState,
                     modifier = Modifier.padding(bottom = navigationBar),
                 )
+            }
+
+            // The mini player, above the tabs and above the banner when one shows, so a
+            // connection notice never covers what is playing. It keeps its own room at the
+            // foot (see miniPlayerRoom), measured as it draws.
+            AnimatedVisibility(
+                visible = miniPlayerShown,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = navigationBar + tabsFoot + BAR_MARGIN + bannerRoom)
+                    .widthIn(max = 560.dp),
+                enter = if (reduced) fadeIn(Motion.standard(0)) else fadeIn(Motion.standard(Motion.Fast)),
+                exit = if (reduced) fadeOut(Motion.standard(0)) else fadeOut(Motion.standard(Motion.Fast)),
+            ) {
+                val miniPlayerDensity = LocalDensity.current
+                Box(Modifier.onSizeChanged { miniPlayerHeight = with(miniPlayerDensity) { it.height.toDp() } }) {
+                    miniPlayer?.invoke()
+                }
             }
 
             // The page's own buttons, in a small pill at the bottom end, above the tab bar.
@@ -439,13 +473,15 @@ internal fun TouchBrowseShell(
     searchScreen: @Composable (field: Modifier) -> Unit,
     /** The page's own buttons, in the pill at the foot. */
     actions: (@Composable RowScope.() -> Unit)? = null,
+    /** The mini player, passed on to the host's own tabs (see [TouchNavHost]). */
+    miniPlayer: @Composable (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val host = LocalTouchChrome.current
     if (host == null) {
         val own = remember { TouchChrome() }
-        TouchNavHost(nav, own, DEFAULT_PAGE) {
-            TouchBrowseShell(nav, selected, searchOpen, onOpenSearch, onCloseSearch, searchScreen, actions, content)
+        TouchNavHost(nav, own, DEFAULT_PAGE, miniPlayer = miniPlayer) {
+            TouchBrowseShell(nav, selected, searchOpen, onOpenSearch, onCloseSearch, searchScreen, actions, miniPlayer, content)
         }
         return
     }
@@ -536,21 +572,22 @@ internal fun rememberTouchExploration(): Boolean {
 
 /**
  * Which slot of the bottom bar's highlight [destination] lights: Home and Chats share the
- * first slot, because Home stays lit while the Chats page beside it is up, then Reels,
+ * first slot, because Home stays lit while the Chats page beside it is up, then Reels, Music,
  * Search, Downloads and Profile. A page behind the gear lights nothing. The one place the
  * bar's order is written down, so the bar and its tests read the same slots.
  */
 internal fun barHighlightIndex(destination: TouchDestination?): Int? = when (destination) {
     TouchDestination.Home, TouchDestination.Chats -> 0
     TouchDestination.Reels -> 1
-    TouchDestination.Search -> 2
-    TouchDestination.Downloads -> 3
-    TouchDestination.Profile -> 4
+    TouchDestination.Music -> 2
+    TouchDestination.Search -> 3
+    TouchDestination.Downloads -> 4
+    TouchDestination.Profile -> 5
     null -> null
 }
 
 /**
- * The bottom tabs: Home, Reels, Search, Downloads and Profile in one floating glass
+ * The bottom tabs: Home, Reels, Music, Search, Downloads and Profile in one floating glass
  * pill above the navigation bar, centred and inset from the screen's edges, each its icon
  * with its name under it, as a tab bar has. The current tab sits on a rounded pill in the
  * accent, which slides from tab to tab. On a page behind the gear (Favourites, History,
@@ -563,6 +600,7 @@ private fun BottomTabs(
     downloading: Int,
     onHome: () -> Unit,
     onReels: () -> Unit,
+    onMusic: () -> Unit,
     onSearch: () -> Unit,
     onDownloads: () -> Unit,
     onProfile: () -> Unit,
@@ -621,16 +659,17 @@ private fun BottomTabs(
             Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 BottomTabButton(TmIcons.Home, s.browseTabHome, index == 0, onHome, Modifier.weight(1f))
                 BottomTabButton(TmIcons.Play, s.browseTabReels, index == 1, onReels, Modifier.weight(1f))
-                BottomTabButton(TmIcons.Search, s.commonSearch, index == 2, onSearch, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Audio, s.browseTabMusic, index == 2, onMusic, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Search, s.commonSearch, index == 3, onSearch, Modifier.weight(1f))
                 BottomTabButton(
                     TmIcons.Download,
                     s.navDownloads,
-                    index == 3,
+                    index == 4,
                     onDownloads,
                     Modifier.weight(1f),
                     badge = downloading,
                 )
-                BottomTabButton(TmIcons.Person, s.navProfileTab, index == 4, onProfile, Modifier.weight(1f))
+                BottomTabButton(TmIcons.Person, s.navProfileTab, index == 5, onProfile, Modifier.weight(1f))
             }
         }
     }
@@ -895,8 +934,8 @@ private const val SEARCH_KEY = "search-field"
 /** The bottom tabs' height: one row of tabs, icon over caption, with a little room above and below. */
 internal val TAB_BAR_HEIGHT = 56.dp
 
-/** How many tabs the top row holds: Home, Search, Downloads, Profile. */
-private const val TAB_COUNT = 5
+/** How many tabs the top row holds: Home, Reels, Music, Search, Downloads, Profile. */
+private const val TAB_COUNT = 6
 
 /** The search field's height, and the room the search page keeps at the foot for it. */
 internal val BAR_HEIGHT = 64.dp

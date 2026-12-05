@@ -96,7 +96,7 @@ internal val TV_BAR_END: Dp = Tv.SafeH + Tv.FocusClearance
 
 
 /** The phone's tabs, which the television's bar carries in the same order. */
-internal enum class TvBarTab { Home, Chats, Reels }
+internal enum class TvBarTab { Home, Chats, Reels, Music }
 
 /** Asks from the bar that a page outside the browser (Downloads) cannot answer itself. */
 internal object TvBarSignals {
@@ -113,7 +113,7 @@ internal object TvBarSignals {
 /**
  * The bar: the account's picture at the start, which opens the account's menu (Favourites, History,
  * Watch later, Settings, Refresh where the page has something to fetch again ([onRefresh]), and
- * Update when there is one); then Search, and the tabs Home, Chats, Reels and Downloads (R2:
+ * Update when there is one); then Search, and the tabs Home, Chats, Reels, Music and Downloads (R2:
  * a place of its own, with the number running); and at the end the app's mark and name, which take no focus.
  *
  * Nothing is behind it: every page but Home starts below it and is clipped at its foot, and Home's
@@ -164,6 +164,7 @@ internal fun TvTopBar(
     val homeFocus = remember { FocusRequester() }
     val chatsFocus = remember { FocusRequester() }
     val reelsFocus = remember { FocusRequester() }
+    val musicFocus = remember { FocusRequester() }
     val searchFocus = remember { FocusRequester() }
     val profileFocus = remember { FocusRequester() }
     val downloadsFocus = remember { FocusRequester() }
@@ -242,6 +243,8 @@ internal fun TvTopBar(
                 BarTab(s.browseTabChats, TmIcons.Chats, current == TvBarTab.Chats && !searchOpen, onChats, Modifier.focusRequester(focusOf(TvBarTab.Chats, chatsFocus)).tvReturnPoint(focusOf(TvBarTab.Chats, chatsFocus)))
                 // Reels, after Chats: short vertical videos, so Right from Chats reaches them.
                 BarTab(s.browseTabReels, TmIcons.Play, current == TvBarTab.Reels && !searchOpen, { beforeProfile(); nav.onReels() }, Modifier.focusRequester(focusOf(TvBarTab.Reels, reelsFocus)).tvReturnPoint(focusOf(TvBarTab.Reels, reelsFocus)))
+                // Music, after Reels: music from the channels the viewer picked, so Right from Reels reaches it.
+                BarTab(s.browseTabMusic, TmIcons.Audio, current == TvBarTab.Music && !searchOpen, { beforeProfile(); nav.onMusic() }, Modifier.focusRequester(focusOf(TvBarTab.Music, musicFocus)).tvReturnPoint(focusOf(TvBarTab.Music, musicFocus)))
                 // Downloads is a place of its own (R2, PL-16): its name written, after Chats, so Right
                 // from Chats reaches it and it shows how many are running.
                 BarTab(

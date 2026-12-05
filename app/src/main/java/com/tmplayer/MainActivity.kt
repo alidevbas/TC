@@ -101,6 +101,10 @@ import androidx.compose.ui.graphics.toArgb
 import com.tmplayer.ui.theme.Tv
 import com.tmplayer.ui.auth.LoginScreen
 import com.tmplayer.ui.browse.BrowseScreen
+import com.tmplayer.ui.browse.MusicPlayerViewModel
+import com.tmplayer.ui.browse.MusicScreen
+import com.tmplayer.ui.browse.MusicViewModel
+import com.tmplayer.ui.browse.NowPlayingBar
 import com.tmplayer.ui.browse.ReelsScreen
 import com.tmplayer.ui.browse.ReelsViewModel
 import com.tmplayer.ui.browse.TouchChrome
@@ -205,6 +209,7 @@ private sealed interface Screen {
     data object Settings : Screen
     data object Downloads : Screen
     data object Reels : Screen
+    data object Music : Screen
     data object About : Screen
 
     /** The Add chats picker (HX27), a full screen of its own over whatever opened it. */
@@ -225,6 +230,7 @@ private val ScreenSaver = listSaver<Screen, Any>(
             is Screen.Settings -> listOf(SCREEN_SETTINGS)
             is Screen.Downloads -> listOf(SCREEN_DOWNLOADS)
             is Screen.Reels -> listOf(SCREEN_REELS)
+            is Screen.Music -> listOf(SCREEN_MUSIC)
             is Screen.About -> listOf(SCREEN_ABOUT)
             is Screen.AddChats -> listOf(SCREEN_ADD_CHATS)
             is Screen.Media -> listOf(
@@ -250,6 +256,7 @@ private val ScreenSaver = listSaver<Screen, Any>(
             SCREEN_SETTINGS -> Screen.Settings
             SCREEN_DOWNLOADS -> Screen.Downloads
             SCREEN_REELS -> Screen.Reels
+            SCREEN_MUSIC -> Screen.Music
             SCREEN_ABOUT -> Screen.About
             SCREEN_ADD_CHATS -> Screen.AddChats
             else -> Screen.Chats
@@ -262,6 +269,7 @@ private const val SCREEN_MEDIA = "media"
 private const val SCREEN_SETTINGS = "settings"
 private const val SCREEN_DOWNLOADS = "downloads"
 private const val SCREEN_REELS = "reels"
+private const val SCREEN_MUSIC = "music"
 private const val SCREEN_ABOUT = "about"
 private const val SCREEN_ADD_CHATS = "add_chats"
 
@@ -274,13 +282,14 @@ private object TouchScreens {
         is Screen.Settings -> SCREEN_SETTINGS
         is Screen.Downloads -> SCREEN_DOWNLOADS
         is Screen.Reels -> SCREEN_REELS
+        is Screen.Music -> SCREEN_MUSIC
         is Screen.About -> SCREEN_ABOUT
         is Screen.AddChats -> SCREEN_ADD_CHATS
     }
 
     /**
      * Where a screen stands along the tabs, left to right, for which way the next one slides in:
-     * Home, Chats, Reels, Search, then Downloads. Null for a chat, Settings, About and the
+     * Home, Chats, Reels, Music, Search, then Downloads. Null for a chat, Settings, About and the
      * Add chats picker, which are not places on the tabs: a chat and About change without a
      * slide, and Settings is pushed over whatever opened it ([isPushed]).
      */
@@ -289,10 +298,12 @@ private object TouchScreens {
             tab == null || tab.isHome -> 0
             tab.onChatsPage -> 1
             tab == BrowseSection.of(BrowseTab.Reels) -> 2
-            else -> 3
+            tab == BrowseSection.of(BrowseTab.Music) -> 3
+            else -> 4
         }
         is Screen.Reels -> 2
-        is Screen.Downloads -> 3
+        is Screen.Music -> 3
+        is Screen.Downloads -> 4
         is Screen.Settings, is Screen.Media, is Screen.About, is Screen.AddChats -> null
     }
 
@@ -807,6 +818,36 @@ private fun Root() {
                 ReelsViewModel(context.applicationContext) as T
         },
     )
+    // The Music tab's library and the player under it, held by the process like the chat list,
+    // so playback carries on while the viewer looks elsewhere and the queue is still there when
+    // they come back.
+    val musicViewModel: MusicViewModel = viewModel(
+        viewModelStoreOwner = ShellViewModels,
+        factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                MusicViewModel(context.applicationContext) as T
+        },
+    )
+    val musicPlayerViewModel: MusicPlayerViewModel = viewModel(
+        viewModelStoreOwner = ShellViewModels,
+        factory = object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T =
+                MusicPlayerViewModel(context.applicationContext) as T
+        },
+    )
+    // A tapped track starts in the player, with the library's tracks as its queue.
+    LaunchedEffect(musicViewModel, musicPlayerViewModel) {
+        musicViewModel.selectedTrack.collect { track ->
+            val queue = musicViewModel.tracks.value
+            val index = queue.indexOfFirst { it.id == track?.id }
+            if (track != null && index >= 0) {
+                musicPlayerViewModel.play(queue, index)
+                musicViewModel.clearSelection()
+            }
+        }
+    }
     // The video picker for a reel: the system photo picker where the device has it, the document
     // picker on an older one (ActivityResultContracts.PickVisualMedia falls back to it).
     val reelsPicker = androidx.activity.compose.rememberLauncherForActivityResult(
@@ -2042,6 +2083,10 @@ private fun Root() {
                 touchChrome.searchCloseAsked = true
                 screen = Screen.Reels
             },
+            onMusic = {
+                touchChrome.searchCloseAsked = true
+                screen = Screen.Music
+            },
             onSearch = {
                 screen = Screen.Chats
                 touchChrome.searchAsked = true
@@ -2065,7 +2110,7 @@ private fun Root() {
         // The television's top bar over Downloads, as it is over the browser's pages. Settings has
         // none: it opens from the account's menu as a screen of its own, as About and the PIN pad do.
         val tvBar = FormFactor.isTv(context)
-        val tvBarShown = tvBar && (screen is Screen.Downloads || screen is Screen.Reels)
+        val tvBarShown = tvBar && (screen is Screen.Downloads || screen is Screen.Reels || screen is Screen.Music)
         val tvBarFocus = remember { androidx.compose.ui.focus.FocusRequester() }
         // Back from Settings to Downloads puts the remote back on the bar's picture, which opened it.
         var tvBarHold by remember { mutableStateOf(0) }
@@ -2192,6 +2237,7 @@ private fun Root() {
                     listsStore = watchedStore.lists,
                     reelsViewModel = reelsViewModel,
                     onReelsUpload = pickReel,
+                    musicViewModel = musicViewModel,
                 )
             }
 
@@ -2279,6 +2325,14 @@ private fun Root() {
                 ReelsScreen(
                     viewModel = reelsViewModel,
                     onUpload = pickReel,
+                )
+            }
+
+            is Screen.Music -> {
+                // Back to Home, the tab the bar's Music tab stands beside.
+                BackHandler(onBack = { browseTo(BrowseSection.of(BrowseTab.Home)) })
+                MusicScreen(
+                    viewModel = musicViewModel,
                 )
             }
 
@@ -2396,7 +2450,11 @@ private fun Root() {
                         val stayOnBar = { railReturn = com.tmplayer.ui.browse.RailReturn.Settings }
                         com.tmplayer.ui.browse.TvTopBar(
                             nav = touchNav,
-                            current = if (screen is Screen.Reels) com.tmplayer.ui.browse.TvBarTab.Reels else null,
+                            current = when {
+                                screen is Screen.Reels -> com.tmplayer.ui.browse.TvBarTab.Reels
+                                screen is Screen.Music -> com.tmplayer.ui.browse.TvBarTab.Music
+                                else -> null
+                            },
                             inProfile = screen is Screen.Downloads,
                             downloadsShown = screen is Screen.Downloads,
                             searchOpen = false,
@@ -2437,6 +2495,8 @@ private fun Root() {
                             ConnectionStatus(notice = connectionNotice)
                         }
                     },
+                    // The mini player over the bar, while music plays; it draws nothing while silent.
+                    miniPlayer = { NowPlayingBar(viewModel = musicPlayerViewModel) },
                 ) {
                     AnimatedContent(
                         targetState = screen,

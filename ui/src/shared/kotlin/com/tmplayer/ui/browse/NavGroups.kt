@@ -60,9 +60,10 @@ data class NavGroupEntries(val group: NavGroup, val entries: List<NavEntry>)
 /**
  * The tabs about the viewer's own watching, in the order the Watch group lists them. Home leads:
  * it is the first destination on every device, and its rows are made of the other two, with
- * Reels beside them: short vertical videos from Saved Messages.
+ * Reels and Music beside them: short vertical videos from Saved Messages, and music from the
+ * channels the viewer picked.
  */
-private val WATCH_TABS = listOf(BrowseTab.Home, BrowseTab.History, BrowseTab.Favorites, BrowseTab.Reels)
+private val WATCH_TABS = listOf(BrowseTab.Home, BrowseTab.History, BrowseTab.Favorites, BrowseTab.Reels, BrowseTab.Music)
 
 /**
  * Which group a section sits in. Every section is in Watch now: Chats is a top-level entry beside
@@ -80,7 +81,7 @@ fun navGroupOf(entry: NavEntry): NavGroup = when (entry) {
 
 /**
  * The sidebar's entries for these [sections] (see [browseSections]), as one group with no heading:
- * Home, History, Favourites, Reels, Chats, then Downloads. The folders are chips on the Chats
+ * Home, History, Favourites, Reels, Music, Chats, then Downloads. The folders are chips on the Chats
  * page and Saved Messages a chat among the others, so neither is here. Settings and Update are not
  * here either: every platform pins them at the bottom.
  */

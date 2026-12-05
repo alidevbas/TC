@@ -317,6 +317,8 @@ internal fun BrowseScreen(
     reelsViewModel: ReelsViewModel? = null,
     /** Opens the video picker for a reel. */
     onReelsUpload: () -> Unit = {},
+    /** The Music tab's library; null in a preview or fixture, where the tab stays empty. */
+    musicViewModel: MusicViewModel? = null,
 ) {
     val s = LocalStrings.current
     // The lists' page, by the list it opens on ("" for the first); null while it is closed.
@@ -987,6 +989,15 @@ internal fun BrowseScreen(
                         onUpload = onReelsUpload,
                     )
                 }
+            } else if (tab == BrowseSection.of(BrowseTab.Music)) {
+                // The music page, not the chat list: it carries its own empty state and
+                // channel picker, so it stands outside the scaffold that loads the chats.
+                val music = musicViewModel
+                if (music != null) {
+                    MusicScreen(
+                        viewModel = music,
+                    )
+                }
             } else {
                 paneOf(tab)
             }
@@ -1011,6 +1022,8 @@ internal fun BrowseScreen(
                     section.isHome -> 0
                     // Reels carries no count of its own: the feed is a pager, not a list.
                     section == BrowseSection.of(BrowseTab.Reels) -> 0
+                    // Music carries no count of its own either: its rows are tracks, not chats.
+                    section == BrowseSection.of(BrowseTab.Music) -> 0
                     section.listsVideos -> when (historyTab) {
                         HistoryTab.Continue -> continuing.size
                         HistoryTab.Watched -> watchedHistory.size

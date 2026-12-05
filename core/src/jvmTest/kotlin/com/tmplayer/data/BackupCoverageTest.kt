@@ -32,6 +32,11 @@ class BackupCoverageTest {
         // Profiles are a restriction like the kids lock, so a restore never undoes one, and which
         // profile is in use belongs to this device.
         "viewer_profiles", "active_profile",
+        // Music (1.0.16): the picked channels and the favourite tracks are not carried yet. The
+        // backup format has no field for them, and the channels are re-picked from the account in
+        // seconds on a new device; the favourites are re-starred there. Promoting them to own
+        // fields in Backups is the follow-up.
+        "music_channels", "music_favorite_tracks",
         // Whether this device was signed in: a session belongs to the device, and a restore on
         // another one must not read as "Telegram signed you out" there (HX23).
         "signed_in",

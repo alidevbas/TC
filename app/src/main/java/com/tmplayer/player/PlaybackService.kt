@@ -186,6 +186,19 @@ class PlaybackService : MediaSessionService() {
         }
 
         /**
+         * Takes [session] back, but only when it is the one the service is holding now.
+         *
+         * Two players share this service: a video's and the music player's. A take-back that
+         * cleared whatever was held would end the other's background audio: the music player
+         * stopping after a video's session replaced its own in the meantime, or the other way
+         * round. The unscoped [stop] stays for the single player the service was written for.
+         */
+        fun stop(context: Context, session: MediaSession) {
+            if (pending !== session) return
+            stop(context)
+        }
+
+        /**
          * Follows the player's intent to play, from its own listener, which hears of a change
          * before Media3's notification does: a pause lets the foreground go at once, anything
          * else (an end into the next episode, an error being retried) keeps it for
