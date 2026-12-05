@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -47,9 +49,11 @@ import com.tmplayer.data.MediaItem
 import com.tmplayer.data.MediaText
 import com.tmplayer.data.OfflineDownloads
 import com.tmplayer.data.SettingsStore
+import com.tmplayer.ui.components.MediaPreview
 import com.tmplayer.ui.components.rememberToast
 import com.tmplayer.ui.i18n.LocalStrings
 import com.tmplayer.ui.icons.TmIcons
+import com.tmplayer.ui.theme.Corner
 import kotlinx.coroutines.launch
 
 /**
@@ -85,6 +89,14 @@ fun NowPlayingBar(viewModel: MusicPlayerViewModel) {
                 modifier = Modifier.fillMaxWidth().clickable { expanded = true }.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                MediaPreview(
+                    miniThumbnail = track.miniThumbnail,
+                    thumbnailFileId = track.thumbnailFileId,
+                    fallbackLabel = display.title,
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(Corner.Small)),
+                    showCoverTitle = false,
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         display.title,
@@ -164,6 +176,14 @@ private fun NowPlayingScreen(viewModel: MusicPlayerViewModel, onClose: () -> Uni
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    MediaPreview(
+                        miniThumbnail = track.miniThumbnail,
+                        thumbnailFileId = track.thumbnailFileId,
+                        fallbackLabel = display.title,
+                        modifier = Modifier.size(200.dp).clip(RoundedCornerShape(Corner.Large)),
+                        showCoverTitle = false,
+                    )
+                    Spacer(Modifier.height(20.dp))
                     Text(
                         display.title,
                         style = MaterialTheme.typography.headlineSmall,

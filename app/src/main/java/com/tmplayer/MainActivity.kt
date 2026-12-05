@@ -2331,8 +2331,10 @@ private fun Root() {
             is Screen.Music -> {
                 // Back to Home, the tab the bar's Music tab stands beside.
                 BackHandler(onBack = { browseTo(BrowseSection.of(BrowseTab.Home)) })
+                val playerIsPlaying by musicPlayerViewModel.isPlaying.collectAsStateWithLifecycle()
                 MusicScreen(
                     viewModel = musicViewModel,
+                    isPlaying = playerIsPlaying,
                 )
             }
 

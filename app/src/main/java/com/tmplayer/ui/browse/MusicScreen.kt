@@ -1,6 +1,14 @@
 package com.tmplayer.ui.browse
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,12 +16,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -34,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -43,28 +55,35 @@ import com.tmplayer.data.MediaMapper
 import com.tmplayer.data.trackPerformer
 import com.tmplayer.data.trackTitle
 import com.tmplayer.ui.components.LocalBottomChrome
+import com.tmplayer.ui.components.MediaPreview
 import com.tmplayer.ui.i18n.LocalStrings
 import com.tmplayer.ui.icons.TmIcons
+import com.tmplayer.ui.theme.Corner
 import com.tmplayer.ui.theme.Tone
 
 /**
  * The Music page: the tracks of the channels the viewer picked, on the phone's bar and the
  * television's bar alike.
  *
- * A list, newest first: each row is a track, tapping one selects it for the player (the player
- * itself is not this screen: see [MusicViewModel.selectTrack]), and the star on a row keeps it
- * in the music favourites. The search field looks through what is loaded, and the Favourites
- * switch shows only the starred tracks. The Channels button opens the picker, which lives
- * inside this tab ([MusicChannelsScreen]), and an empty library says so with a way to open it.
- * Tapping a track selects it for the player (the player itself is not this screen: see
- * [MusicViewModel.selectTrack]); the selected row takes the accent, and the player's own now
- * playing bar ([NowPlayingBar]) shows above the tab bar once it loads the track.
+ * A list, newest first: each row is a track, its cover art where the message carries one and
+ * a letter tile where it does not, tapping one selects it for the player (the player itself is
+ * not this screen: see [MusicViewModel.selectTrack]), and the star on a row keeps it in the
+ * music favourites. The row of the track now playing carries its bars over its art. The search
+ * field looks through what is loaded, and the Favourites switch shows only the starred tracks.
+ * The Channels button opens the picker, which lives inside this tab ([MusicChannelsScreen]),
+ * and an empty library says so with a way to open it. Tapping a track selects it for the
+ * player (the player itself is not this screen: see [MusicViewModel.selectTrack]); the selected
+ * row takes the accent, and the player's own now playing bar ([NowPlayingBar]) shows above the
+ * tab bar once it loads the track.
  *
  * The phone's tab pager keeps the neighbouring tabs composed, so the library starts only while
  * this tab is the one on screen. Paging reads on as the viewer nears the end of what is loaded.
+ *
+ * @param isPlaying whether the player is playing now: the selected row's bars move only then.
+ * The television's page leaves it off, so its rows keep the accent alone.
  */
 @Composable
-internal fun MusicScreen(viewModel: MusicViewModel) {
+internal fun MusicScreen(viewModel: MusicViewModel, isPlaying: Boolean = false) {
     val s = LocalStrings.current
     TouchPage(TouchPageSpec(current = TouchDestination.Music))
     val onScreen = LocalPageOnScreen.current
@@ -198,6 +217,7 @@ internal fun MusicScreen(viewModel: MusicViewModel) {
                                 tracks = visible,
                                 favourites = favourites,
                                 selected = selected,
+                                isPlaying = isPlaying,
                                 loadingMore = content.loadingMore,
                                 endReached = content.endReached,
                                 moreFailed = content.moreFailed,
@@ -302,6 +322,7 @@ private fun MusicTrackList(
     tracks: List<MediaItem>,
     favourites: Set<String>,
     selected: MediaItem?,
+    isPlaying: Boolean,
     loadingMore: Boolean,
     endReached: Boolean,
     moreFailed: String?,
@@ -343,6 +364,7 @@ private fun MusicTrackList(
                 track = track,
                 isFavorite = track.id in favourites,
                 isSelected = track.id == selected?.id,
+                isPlaying = isPlaying && track.id == selected?.id,
                 onSelect = { onSelect(track) },
                 onToggleFavorite = { onToggleFavorite(track) },
             )
@@ -350,12 +372,13 @@ private fun MusicTrackList(
     }
 }
 
-/** One track: its title and performer, its length, and its star. Tapping selects it. */
+/** One track: its cover art, its title and performer, its length, and its star. Tapping selects it. */
 @Composable
 private fun MusicTrackRow(
     track: MediaItem,
     isFavorite: Boolean,
     isSelected: Boolean,
+    isPlaying: Boolean,
     onSelect: () -> Unit,
     onToggleFavorite: () -> Unit,
 ) {
@@ -365,14 +388,32 @@ private fun MusicTrackRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onSelect)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        Icon(
-            TmIcons.Play,
-            contentDescription = null,
-            tint = if (isSelected) Tone.accent else Tone.muted,
-            modifier = Modifier.size(20.dp),
-        )
+        Box(
+            Modifier
+                .size(48.dp)
+                .clip(RoundedCornerShape(Corner.Small)),
+        ) {
+            MediaPreview(
+                miniThumbnail = track.miniThumbnail,
+                thumbnailFileId = track.thumbnailFileId,
+                fallbackLabel = track.trackTitle(),
+                modifier = Modifier.fillMaxSize(),
+                showCoverTitle = false,
+            )
+            if (isPlaying) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(4.dp)
+                        .background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(4.dp))
+                        .padding(horizontal = 4.dp, vertical = 3.dp),
+                ) {
+                    PlayingBars()
+                }
+            }
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -397,12 +438,42 @@ private fun MusicTrackRow(
             MediaMapper.formatDuration(track.durationSec),
             style = MaterialTheme.typography.bodySmall,
             color = Tone.muted,
+            modifier = Modifier.padding(start = 12.dp),
         )
         IconButton(onClick = onToggleFavorite) {
             Icon(
                 if (isFavorite) TmIcons.Star else TmIcons.StarOutline,
                 contentDescription = s.musicFavourites,
                 tint = if (isFavorite) Tone.accent else Tone.muted,
+            )
+        }
+    }
+}
+
+/** Three bars that rise and fall while a track plays, over its art. */
+@Composable
+private fun PlayingBars() {
+    val transition = rememberInfiniteTransition(label = "playing")
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+        modifier = Modifier.height(12.dp),
+    ) {
+        listOf(520, 640, 470).forEachIndexed { index, duration ->
+            val height by transition.animateFloat(
+                initialValue = 4f,
+                targetValue = 12f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(duration, easing = FastOutSlowInEasing, delayMillis = index * 130),
+                    repeatMode = RepeatMode.Reverse,
+                ),
+                label = "bar$index",
+            )
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(height.dp)
+                    .background(Color.White, RoundedCornerShape(1.dp)),
             )
         }
     }
