@@ -3,7 +3,6 @@ package com.tmplayer.data
 import com.tmplayer.i18n.L
 import dev.g000sha256.tdl.dto.Message
 import dev.g000sha256.tdl.dto.MessageAnimation
-import dev.g000sha256.tdl.dto.MessageAudio
 import dev.g000sha256.tdl.dto.MessageDocument
 import dev.g000sha256.tdl.dto.MessageVideo
 import java.text.SimpleDateFormat
@@ -78,51 +77,6 @@ object MediaMapper {
         }
         else -> false
     }
-
-    /**
-     * The music in [message], or null when it is not a music message, it self-destructs, or it
-     * is still sending. Only [MessageAudio] maps: a voice note
-     * ([dev.g000sha256.tdl.dto.MessageVoiceNote]) is not music, and an audio file sent as a
-     * document ([MessageDocument]) is not either, so neither ever becomes a track. [fromMessage]
-     * keeps dropping both, so the video lists stay videos only ([VideosOnlyTest]); the music
-     * library reads through here instead, one page at a time.
-     *
-     * The audio's own performer is not carried: [MediaItem] has no field for it, so
-     * [MediaItem.trackPerformer] reads it off the file name instead. The title is the audio's
-     * own where it has one, else the file name or the caption's first line, as for a video.
-     */
-    fun fromAudioMessage(message: Message, chatProtected: Boolean = false): MediaItem? {
-        if (selfDestructs(message)) return null
-        if (message.schedulingState != null || message.sendingState != null) return null
-        if (!message.restrictionInfo?.restrictionReason.isNullOrEmpty()) return null
-        val content = message.content as? MessageAudio ?: return null
-        val audio = content.audio
-        if (audio.audio.id == 0) return null
-        val item = MediaItem(
-            chatId = message.chatId,
-            messageId = message.id,
-            fileId = audio.audio.id,
-            title = audio.title?.takeIf { it.isNotBlank() }
-                ?: displayTitle(audio.fileName.orEmpty(), content.caption?.text, L.mediaUntitledFile),
-            fileName = audio.fileName.orEmpty(),
-            sizeBytes = fileSize(audio.audio.size, audio.audio.expectedSize),
-            durationSec = audio.duration,
-            mimeType = audio.mimeType.orEmpty(),
-            thumbnailFileId = audio.albumCoverThumbnail?.file?.id ?: 0,
-            miniThumbnail = audio.albumCoverMinithumbnail?.data,
-            date = message.date,
-            onDevice = onDevice(audio.audio),
-            caption = captionOf(content.caption?.text),
-        )
-        return when (ContentProtection.verdict(message.canBeSaved, chatProtected, selfDestructs = false)) {
-            ContentProtection.Verdict.Full -> item
-            else -> item.copy(canBeSaved = false)
-        }
-    }
-
-    /** The music among [messages], in the order they came. See [fromAudioMessage]. */
-    fun audioItems(messages: List<Message>, chatProtected: Boolean): List<MediaItem> =
-        messages.mapNotNull { fromAudioMessage(it, chatProtected) }
 
     private fun fromVideo(
         message: Message,

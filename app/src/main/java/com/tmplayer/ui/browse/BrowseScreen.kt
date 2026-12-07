@@ -313,12 +313,6 @@ internal fun BrowseScreen(
     namedLists: List<com.tmplayer.data.VisibleList>? = null,
     /** Where they are kept; null leaves the lists' page out (a preview, a test). */
     listsStore: com.tmplayer.data.ListsStore? = null,
-    /** The Reels tab's feed and upload; null in a preview or fixture, where the tab stays empty. */
-    reelsViewModel: ReelsViewModel? = null,
-    /** Opens the video picker for a reel. */
-    onReelsUpload: () -> Unit = {},
-    /** The Music tab's library; null in a preview or fixture, where the tab stays empty. */
-    musicViewModel: MusicViewModel? = null,
 ) {
     val s = LocalStrings.current
     // The lists' page, by the list it opens on ("" for the first); null while it is closed.
@@ -979,28 +973,7 @@ internal fun BrowseScreen(
     val pane: @Composable (BrowseSection) -> Unit = { tab ->
         val under = if (tab.isHome && state !is UiState.Content) LocalUnderStatusBar.current else 0.dp
         Box(Modifier.fillMaxSize().padding(top = under)) {
-            if (tab == BrowseSection.of(BrowseTab.Reels)) {
-                // The reels page, not the chat list: it carries its own empty state and upload
-                // button, so it stands outside the scaffold that loads the chats.
-                val reels = reelsViewModel
-                if (reels != null) {
-                    ReelsScreen(
-                        viewModel = reels,
-                        onUpload = onReelsUpload,
-                    )
-                }
-            } else if (tab == BrowseSection.of(BrowseTab.Music)) {
-                // The music page, not the chat list: it carries its own empty state and
-                // channel picker, so it stands outside the scaffold that loads the chats.
-                val music = musicViewModel
-                if (music != null) {
-                    MusicScreen(
-                        viewModel = music,
-                    )
-                }
-            } else {
-                paneOf(tab)
-            }
+            paneOf(tab)
         }
     }
     if (touch) {
@@ -1020,10 +993,6 @@ internal fun BrowseScreen(
                 val chats = (state as? UiState.Content)?.value?.chats
                 when {
                     section.isHome -> 0
-                    // Reels carries no count of its own: the feed is a pager, not a list.
-                    section == BrowseSection.of(BrowseTab.Reels) -> 0
-                    // Music carries no count of its own either: its rows are tracks, not chats.
-                    section == BrowseSection.of(BrowseTab.Music) -> 0
                     section.listsVideos -> when (historyTab) {
                         HistoryTab.Continue -> continuing.size
                         HistoryTab.Watched -> watchedHistory.size

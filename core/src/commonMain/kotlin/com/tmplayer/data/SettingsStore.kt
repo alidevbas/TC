@@ -25,8 +25,6 @@ import okio.Path.Companion.toPath
 import java.io.File
 
 private val FAVORITES = stringSetPreferencesKey("favorite_chats")
-private val MUSIC_CHANNELS = stringSetPreferencesKey("music_channels")
-private val MUSIC_FAVORITES = stringSetPreferencesKey("music_favorite_tracks")
 // The retired hidden chats (AddedChats.HIDDEN_KEY): read once to fold them into the added chats, then deleted.
 private val HIDDEN_CHATS = stringPreferencesKey("hidden_chats")
 private val ADDED_CHATS = stringPreferencesKey("added_chats") // AddedChats.KEY
@@ -555,59 +553,6 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
             val key = chatId.toString()
             nowFavorite = if (current.remove(key)) false else current.add(key)
             prefs[FAVORITES] = current
-        }
-        return nowFavorite
-    }
-
-    // ---- music --------------------------------------------------------------------------------
-
-    /**
-     * The Telegram channels the music library reads, picked by the viewer in the app's channel
-     * picker. Global to the account, not per viewer profile: music is the account's, the way the
-     * added chats are. Empty until the viewer picks some, which is when the library says so and
-     * offers the picker. A sign-out wipes it, with everything else ([clearEverything]).
-     */
-    val musicChannels: Flow<Set<Long>> = read { prefs ->
-        prefs[MUSIC_CHANNELS].orEmpty().mapNotNull { it.toLongOrNull() }.toSet()
-    }
-
-    /** The picked music channels, replacing the last choice whole. */
-    suspend fun setMusicChannels(chats: Set<Long>) {
-        prefs.edit { it[MUSIC_CHANNELS] = chats.map(Long::toString).toSet() }
-    }
-
-    /** Adds one channel to the music library. */
-    suspend fun addMusicChannel(chatId: Long) {
-        prefs.edit { prefs ->
-            prefs[MUSIC_CHANNELS] = prefs[MUSIC_CHANNELS].orEmpty() + chatId.toString()
-        }
-    }
-
-    /** Takes one channel out of the music library. */
-    suspend fun removeMusicChannel(chatId: Long) {
-        prefs.edit { prefs ->
-            prefs[MUSIC_CHANNELS] = prefs[MUSIC_CHANNELS].orEmpty() - chatId.toString()
-        }
-    }
-
-    /**
-     * The viewer's favourite tracks, by "chatId:messageId", the same key a track's [MediaItem.id]
-     * is. [favorites] is a set of chat ids, so it cannot hold one track among a chat's many; this
-     * set is the music library's own.
-     */
-    val musicFavorites: Flow<Set<String>> = read { prefs -> prefs[MUSIC_FAVORITES].orEmpty() }
-
-    /**
-     * Stars or unstars one track. True when it is a favourite now. A track favourited twice (two
-     * copies of the same message, or the same track in two channels) is one favourite: the key is
-     * the message, not the copy.
-     */
-    suspend fun toggleMusicFavorite(trackId: String): Boolean {
-        var nowFavorite = false
-        prefs.edit { prefs ->
-            val current = prefs[MUSIC_FAVORITES].orEmpty().toMutableSet()
-            nowFavorite = if (current.remove(trackId)) false else current.add(trackId)
-            prefs[MUSIC_FAVORITES] = current
         }
         return nowFavorite
     }

@@ -36,11 +36,11 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The television's top bar: Reels after Chats, Music after Reels, then Downloads as a place of its
+ * The television's top bar: Downloads as a place of its
  * own with the number running (R2, PL-16), and Watch later the one quick entry left (an icon that
  * names itself under the remote). All are focus targets in the bar's order, after Chats, and OK
  * opens their page from the bar's own beforeProfile. The arrows themselves (Right from Chats onto
- * Reels and Downloads, then the Choose chats button) are the desktop's big-screen bar tests,
+ * Downloads, then the Choose chats button) are the desktop's big-screen bar tests,
  * ChooseChatsButtonTest and BigScreenKeysTest, where key traversal runs: a bar's items take no focus
  * in this harness. Down into the page and Back from the player are the device leftovers.
  */
@@ -66,7 +66,7 @@ class TvTopBarQuickEntriesTest {
         Motion.reduced = true
         val nav = TouchNav(
             account = null, favoriteCount = 0, downloadCount = running, updateVersion = null,
-            onHome = {}, onChats = {}, onReels = { calls += "reels" }, onMusic = { calls += "music" }, onSearch = {}, onSettings = {},
+            onHome = {}, onChats = {}, onSearch = {}, onSettings = {},
             onFavourites = {}, onDownloads = { calls += "downloads" },
             onHistory = { calls += "history:$it" }, onUpdate = {},
         )
@@ -86,54 +86,8 @@ class TvTopBarQuickEntriesTest {
         rule.waitForIdle()
     }
 
-    private fun reels() = rule.onNodeWithText(L.browseTabReels)
-    private fun music() = rule.onNodeWithText(L.browseTabMusic)
     private fun downloads() = rule.onNodeWithText(L.navDownloads)
     private fun later() = rule.onNodeWithContentDescription(L.browseTabWatchLater)
-
-    @Test
-    fun `Reels has its name written after Chats, and Downloads after it`() {
-        open()
-        val chats = rule.onNodeWithText(L.browseTabChats).fetchSemanticsNode().boundsInRoot
-        val reels = reels().fetchSemanticsNode().boundsInRoot
-        val downloads = downloads().fetchSemanticsNode().boundsInRoot
-        assertTrue("Reels after Chats", reels.left >= chats.right)
-        assertTrue("Downloads after Reels", downloads.left >= reels.right)
-        // The same row, so Left and Right move across it.
-        assertEquals(chats.top, reels.top, 1f)
-        assertEquals(chats.top, downloads.top, 1f)
-        // Reels is a tab like Home and Chats: named, not an icon waiting for the remote.
-        reels().assertExists()
-    }
-
-    @Test
-    fun `OK on Reels goes to its page, after the bar's own beforeProfile`() {
-        open()
-        reels().performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(listOf("before", "reels"), calls)
-    }
-
-    @Test
-    fun `Music has its name written after Reels, and Downloads after it`() {
-        open()
-        val reels = reels().fetchSemanticsNode().boundsInRoot
-        val music = music().fetchSemanticsNode().boundsInRoot
-        val downloads = downloads().fetchSemanticsNode().boundsInRoot
-        assertTrue("Music after Reels", music.left >= reels.right)
-        assertTrue("Downloads after Music", downloads.left >= music.right)
-        // The same row, so Left and Right move across it.
-        assertEquals(reels.top, music.top, 1f)
-        assertEquals(reels.top, downloads.top, 1f)
-        // Music is a tab like Home and Chats: named, not an icon waiting for the remote.
-        music().assertExists()
-    }
-
-    @Test
-    fun `OK on Music goes to its page, after the bar's own beforeProfile`() {
-        open()
-        music().performSemanticsAction(SemanticsActions.OnClick)
-        assertEquals(listOf("before", "music"), calls)
-    }
 
     @Test
     fun `Downloads has its name written after Chats, and Watch later is an icon after it`() {

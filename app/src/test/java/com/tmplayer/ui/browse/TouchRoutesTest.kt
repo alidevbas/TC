@@ -38,16 +38,14 @@ class TouchRoutesTest {
     }
 
     @Test
-    fun `the highlight follows the bar's order, Downloads after Music`() {
+    fun `the highlight follows the bar's order, Downloads after Search`() {
         assertEquals(0, barHighlightIndex(TouchDestination.Home))
         // Chats is the page beside Home, so Home stays lit while it is up.
         assertEquals(0, barHighlightIndex(TouchDestination.Chats))
-        assertEquals(1, barHighlightIndex(TouchDestination.Reels))
-        assertEquals(2, barHighlightIndex(TouchDestination.Music))
-        assertEquals(3, barHighlightIndex(TouchDestination.Search))
-        // Home, Reels, Music, Search, then Downloads: the fifth slot.
-        assertEquals(4, barHighlightIndex(TouchDestination.Downloads))
-        assertEquals(5, barHighlightIndex(TouchDestination.Profile))
+        assertEquals(1, barHighlightIndex(TouchDestination.Search))
+        // Home, Search, then Downloads: the third slot.
+        assertEquals(2, barHighlightIndex(TouchDestination.Downloads))
+        assertEquals(3, barHighlightIndex(TouchDestination.Profile))
         // A page behind the gear (Favourites, History, Watch later) lights nothing.
         assertNull(barHighlightIndex(null))
     }
