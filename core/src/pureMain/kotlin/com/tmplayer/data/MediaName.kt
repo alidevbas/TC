@@ -45,6 +45,12 @@ data class ParsedName(
     val seasonEnd: Int? = null,
     /** The first season of a span ([seasonEnd] set): 1 for "S01-S03". Null for a name that is no span. */
     val seasonFrom: Int? = null,
+    /**
+     * The name declares itself a series ("مسلسل العاصوف"): no season or episode marker, but the
+     * leading word says it is one, so it counts as a series for the shelf even though it is no
+     * episode and forms no show of its own.
+     */
+    val declaredSeries: Boolean = false,
 ) {
     /**
      * [SeriesShelf.keyOf] of [title], worked out once: a parse is kept on its [MediaItem], and the
@@ -56,7 +62,7 @@ data class ParsedName(
     @Volatile private var titleKeyRead: String? = null
 
     /** Episodic media rather than a standalone video. */
-    val isSeries: Boolean get() = season != null || episode != null || airDate != null || seasonEnd != null
+    val isSeries: Boolean get() = season != null || episode != null || airDate != null || seasonEnd != null || declaredSeries
 
     /** A single episode, as opposed to a season pack that names no episode at all. */
     val isEpisode: Boolean get() = episode != null
@@ -363,6 +369,9 @@ object MediaName {
                 part = part?.number,
                 extra = (extra ?: leadingExtra)?.let { extraOf(it.value) },
                 airDate = date?.text,
+                // The name as read, handles and decoration already stripped: a leading "مسلسل"
+                // with a title after it says the file is a series even with no episode marker.
+                declaredSeries = declaresSeries(normalised),
             ),
             whole = clean(normalised),
         )

@@ -86,6 +86,22 @@ class MediaNameTest {
     }
 
     @Test
+    fun `a name that declares itself a series is a series`() {
+        val bare = parse("مسلسل العاصوف.mp4")
+        assertTrue(bare.isSeries)
+        assertFalse(bare.isEpisode)
+        assertFalse(bare.pack)
+        val withYear = parse("مسلسل العاصوف 2024.mp4")
+        assertTrue(withYear.isSeries)
+        assertEquals(2024, withYear.year)
+        assertTrue(parse("المسلسل العربي.mp4").isSeries)
+        // The word alone names nothing and is no series.
+        assertFalse(parse("مسلسل.mp4").isSeries)
+        assertFalse(parse("المسلسل.mp4").isSeries)
+        assertFalse(parse("العاصوف.mp4").isSeries)
+    }
+
+    @Test
     fun `a file of two episodes opens on the first and knows its last`() {
         for (name in listOf("Harbour.Notes.S01E01E02.1080p.mkv", "Harbour.Notes.S01E01-E02.1080p.mkv")) {
             val parsed = parse(name)

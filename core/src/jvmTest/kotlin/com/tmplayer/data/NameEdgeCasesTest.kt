@@ -90,8 +90,12 @@ class NameEdgeCasesTest {
         // A series named without an episode number is still a series, even with a year.
         val bare = video("مسلسل العاصوف.mp4").copy(durationSec = 50 * 60)
         assertFalse(SeriesShelf.isFilm(bare))
+        assertTrue(bare.parsedName.isSeries)
         val withYear = video("مسلسل العاصوف 2024.mp4").copy(durationSec = 50 * 60)
         assertFalse(SeriesShelf.isFilm(withYear))
+        assertTrue(withYear.parsedName.isSeries)
+        // The word alone names nothing and is no series.
+        assertFalse(video("مسلسل.mp4").parsedName.isSeries)
         // The same name as a film, declared so, still is one.
         assertTrue(SeriesShelf.isFilm(video("فلم العاصوف.mp4").copy(durationSec = 50 * 60)))
         assertTrue(SeriesShelf.isFilm(video("الفيلم العربي 2024.mp4")))

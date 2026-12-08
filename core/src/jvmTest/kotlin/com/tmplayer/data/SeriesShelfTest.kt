@@ -40,6 +40,22 @@ class SeriesShelfTest {
     }
 
     @Test
+    fun `a series named without an episode number stays a loose file and forms no show`() {
+        val bare = video("مسلسل العاصوف.mp4")
+        val entries = SeriesShelf.arrange(listOf(bare))
+        assertTrue(shows(entries).isEmpty())
+        assertEquals(listOf("مسلسل العاصوف.mp4"), files(entries))
+        // Two postings of the same bare name are two files, never one folded tile.
+        val twice = SeriesShelf.arrange(listOf(video("مسلسل العاصوف.mp4"), video("مسلسل العاصوف.mp4")))
+        assertTrue(shows(twice).isEmpty())
+        assertEquals(2, files(twice).size)
+        // And it never folds into a film of the same title.
+        val film = video("العاصوف 2024 1080p.mp4")
+        val mixed = SeriesShelf.arrange(listOf(bare, film))
+        assertEquals(2, mixed.filterIsInstance<ShelfEntry.File>().size)
+    }
+
+    @Test
     fun `a file of two episodes ticks both when it is watched`() {
         val double = video("Harbour.Notes.S01E01E02.1080p.mkv")
         val e02 = video("Harbour.Notes.S01E02.720p.mkv")

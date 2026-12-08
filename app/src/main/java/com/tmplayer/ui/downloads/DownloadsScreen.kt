@@ -305,6 +305,13 @@ fun DownloadsScreen(
         if (active.isNotEmpty()) tab = ONGOING
         landedOnATab = true
     }
+    // The queue drained while the television was watching it: the finished video is on the
+    // other tab, so go there rather than leave the remote on an empty Downloading page. Only
+    // on the drain itself: a viewer who opens the empty tab on purpose stays there.
+    LaunchedEffect(active.isEmpty()) {
+        if (!landedOnATab || !active.isEmpty() || tab != ONGOING) return@LaunchedEffect
+        tab = COMPLETED
+    }
     var confirmingDeleteMany by remember { mutableStateOf(false) }
 
     // Which of the phone's two tabs is up: the flat list of downloads, or the collections
@@ -1068,29 +1075,34 @@ fun DownloadsScreen(
             onFreeUp = { if (!freeUpBusy) freeingUp = true },
         )
     }
+    // The Downloading heading over the queue, the same on the television's tab and the phone's
+    // page: one place, so the Pause all and Resume all offer cannot drift between the two.
+    val queueHeadingItem: LazyListScope.() -> Unit = {
+        item(key = "h-active") {
+            QueueHeading(
+                title = queueHeading(active),
+                // Only worth offering on a real queue. With one video the card's own button
+                // says the same thing an inch further down the screen.
+                bulk = if (active.size > 1) {
+                    if (active.any { it.busy }) L.commonPauseAll else L.commonResumeAll
+                } else {
+                    null
+                },
+                onBulk = {
+                    if (active.any { it.busy }) {
+                        OfflineDownloads.pauseAll(context)
+                    } else {
+                        OfflineDownloads.resumeAll(context)
+                    }
+                },
+            )
+        }
+    }
     // What each of the television's tabs lists.
     val tabBody: LazyListScope.() -> Unit = body@{
         if (tab == ONGOING) {
             if (active.isNotEmpty()) {
-                item {
-                    QueueHeading(
-                        title = queueHeading(active),
-                        // Only worth offering on a real queue. With one video the card's
-                        // own button says the same thing an inch further down the screen.
-                        bulk = if (active.size > 1) {
-                            if (active.any { it.busy }) L.commonPauseAll else L.commonResumeAll
-                        } else {
-                            null
-                        },
-                        onBulk = {
-                            if (active.any { it.busy }) {
-                                OfflineDownloads.pauseAll(context)
-                            } else {
-                                OfflineDownloads.resumeAll(context)
-                            }
-                        },
-                    )
-                }
+                queueHeadingItem()
                 items(active, key = { "active_${it.fileId}" }) { progress ->
                     focusTarget("active_${progress.fileId}") {
                     ActiveDownloadCard(
@@ -1115,13 +1127,11 @@ fun DownloadsScreen(
                     // Given a height of its own: BigEmpty fills what it is given, and
                     // inside a LazyColumn that is nothing, so it would collapse to a line.
                     EmptyState(0.7f, viewport) {
-                        BigEmpty(
-                            L.downloadsEmptyDownloading,
-                            icon = TmIcons.Download,
-                            actionLabel = onBrowse?.let { L.browseGoToChats },
-                            onAction = onBrowse,
-                            secondLabel = onDownloadSeason?.let { L.downloadsEmptySeason },
-                            onSecondAction = onDownloadSeason,
+                        DownloadsEmptyContent(
+                            downloading = true,
+                            onBrowse = onBrowse,
+                            onDownloadSeason = onDownloadSeason,
+                            openDownloadsFolder = openDownloadsFolder,
                         )
                     }
                 }
@@ -1155,15 +1165,11 @@ fun DownloadsScreen(
         if (counted && shown.isEmpty()) {
             item {
                 EmptyState(0.6f, viewport) {
-                    BigEmpty(
-                        L.downloadsEmptyDownloaded,
-                        icon = TmIcons.Download,
-                        actionLabel = onBrowse?.let { L.browseGoToChats },
-                        onAction = onBrowse,
-                        secondLabel = onDownloadSeason?.let { L.downloadsEmptySeason },
-                        onSecondAction = onDownloadSeason,
-                        linkLabel = openDownloadsFolder?.let { L.downloadsOpenFolder },
-                        onLink = openDownloadsFolder,
+                    DownloadsEmptyContent(
+                        downloading = false,
+                        onBrowse = onBrowse,
+                        onDownloadSeason = onDownloadSeason,
+                        openDownloadsFolder = openDownloadsFolder,
                     )
                 }
             }
@@ -1185,19 +1191,7 @@ fun DownloadsScreen(
         // Only while something is on its way: a Downloading heading over nothing is a section to
         // read past on every visit.
         if (active.isNotEmpty()) {
-            item(key = "h-active") {
-                QueueHeading(
-                    title = queueHeading(active),
-                    bulk = if (active.size > 1) {
-                        if (active.any { it.busy }) L.commonPauseAll else L.commonResumeAll
-                    } else {
-                        null
-                    },
-                    onBulk = {
-                        if (active.any { it.busy }) OfflineDownloads.pauseAll(context) else OfflineDownloads.resumeAll(context)
-                    },
-                )
-            }
+            queueHeadingItem()
             items(active, key = { "active_${it.fileId}" }) { progress ->
                 ActiveDownloadCard(
                     progress = progress,
@@ -1210,11 +1204,15 @@ fun DownloadsScreen(
                 )
             }
         }
-        item(key = "h-done") {
-            SectionHeading(
-                if (everything.isEmpty()) L.downloadsOnThisPhone else L.downloadsOnThisPhoneCount(count = everything.size),
-                action = openDownloadsFolder?.let { L.downloadsOpenFolder to it },
-            )
+        // A heading over an empty list is a section with nothing in it: the empty message below
+        // is the whole story.
+        if (everything.isNotEmpty()) {
+            item(key = "h-done") {
+                SectionHeading(
+                    L.downloadsOnThisPhoneCount(count = everything.size),
+                    action = openDownloadsFolder?.let { L.downloadsOpenFolder to it },
+                )
+            }
         }
         if (everything.size > 1) {
             item(key = "sort") { sortChips() }
@@ -1224,22 +1222,25 @@ fun DownloadsScreen(
         if (counted && everything.isEmpty()) {
             item(key = "e-done") {
                 EmptyState(0.4f, viewport) {
-                    BigEmpty(
-                        L.downloadsEmptyDownloaded,
-                        icon = TmIcons.Download,
-                        actionLabel = onBrowse?.let { L.browseGoToChats },
-                        onAction = onBrowse,
-                        secondLabel = onDownloadSeason?.let { L.downloadsEmptySeason },
-                        onSecondAction = onDownloadSeason,
-                        linkLabel = openDownloadsFolder?.let { L.downloadsOpenFolder },
-                        onLink = openDownloadsFolder,
+                    DownloadsEmptyContent(
+                        downloading = false,
+                        onBrowse = onBrowse,
+                        onDownloadSeason = onDownloadSeason,
+                        openDownloadsFolder = openDownloadsFolder,
                     )
                 }
             }
         }
     }
     // The collections: the same videos grouped by show, with the show's heading over its own.
+    // The storage card, the order and the auto-saved note are the page's, not the flat list's:
+    // without them the tab has no way to Free up space and no way to change the order it sorts by.
     val phoneCollectionsBody: LazyListScope.() -> Unit = {
+        item(key = "storage") { storageCard() }
+        if (everything.size > 1) {
+            item(key = "sort") { sortChips() }
+        }
+        if (cachedRows.isNotEmpty()) item(key = "auto-note") { autoSavedNote() }
         shelf.forEach { entry ->
             when (entry) {
                 is com.tmplayer.data.DownloadShelf.Entry.Single -> {
@@ -1262,15 +1263,11 @@ fun DownloadsScreen(
         if (counted && everything.isEmpty()) {
             item(key = "e-done") {
                 EmptyState(0.4f, viewport) {
-                    BigEmpty(
-                        L.downloadsEmptyDownloaded,
-                        icon = TmIcons.Download,
-                        actionLabel = onBrowse?.let { L.browseGoToChats },
-                        onAction = onBrowse,
-                        secondLabel = onDownloadSeason?.let { L.downloadsEmptySeason },
-                        onSecondAction = onDownloadSeason,
-                        linkLabel = openDownloadsFolder?.let { L.downloadsOpenFolder },
-                        onLink = openDownloadsFolder,
+                    DownloadsEmptyContent(
+                        downloading = false,
+                        onBrowse = onBrowse,
+                        onDownloadSeason = onDownloadSeason,
+                        openDownloadsFolder = openDownloadsFolder,
                     )
                 }
             }
@@ -2324,6 +2321,29 @@ private fun EmptyState(fraction: Float, viewport: androidx.compose.ui.unit.Dp, c
 }
 
 /**
+ * The empty page's message, the same on every tab that can be empty: what to do next, and the
+ * folder link where the finished list has one. One place, so the four empty states cannot drift.
+ */
+@Composable
+private fun DownloadsEmptyContent(
+    downloading: Boolean,
+    onBrowse: (() -> Unit)?,
+    onDownloadSeason: (() -> Unit)?,
+    openDownloadsFolder: (() -> Unit)?,
+) {
+    BigEmpty(
+        if (downloading) L.downloadsEmptyDownloading else L.downloadsEmptyDownloaded,
+        icon = TmIcons.Download,
+        actionLabel = onBrowse?.let { L.browseGoToChats },
+        onAction = onBrowse,
+        secondLabel = onDownloadSeason?.let { L.downloadsEmptySeason },
+        onSecondAction = onDownloadSeason,
+        linkLabel = if (downloading) null else openDownloadsFolder?.let { L.downloadsOpenFolder },
+        onLink = if (downloading) null else openDownloadsFolder,
+    )
+}
+
+/**
  * Downloads on a phone, drawn like the pages behind the picture it is reached from (History is the
  * model): its name along the top beside the round Back, one page of sections rather than tabs,
  * cards shaped like History's, and the floating bar along the foot with the picture ringed. Select and
@@ -2380,7 +2400,10 @@ private fun androidx.compose.foundation.layout.RowScope.PhoneTabPill(
                 if (selected) Modifier.glassSurface(fill = Glass.fillStrong, shape = CircleShape)
                 else Modifier.clip(CircleShape),
             )
-            .clickable(onClick = onClick, role = Role.Tab),
+            .clickable(onClick = onClick, role = Role.Tab)
+            // The tab in force, said as the television's pills say it: without this a screen
+            // reader reads two tabs and never which one is showing.
+            .semantics { if (selected) this.selected = true },
         contentAlignment = Alignment.Center,
     ) {
         Text(

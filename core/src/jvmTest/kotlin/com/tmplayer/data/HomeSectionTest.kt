@@ -86,6 +86,18 @@ class HomeSectionTest {
     }
 
     @Test
+    fun `series shelf collects a series named without an episode number`() {
+        val bare = video(1, "مسلسل العاصوف.mp4")
+        val filmItem = film(1)
+        val clipItem = clip(1)
+        val rows = listOf(
+            HomeRow.Recent(listOf(ShelfEntry.File(bare), ShelfEntry.File(filmItem), ShelfEntry.File(clipItem)), loaded = true),
+        )
+        assertEquals(listOf("media-${bare.id}"), HomeSection.Series.collect(rows).map { it.key })
+        assertEquals(listOf("media-${filmItem.id}"), HomeSection.Movies.collect(rows).map { it.key })
+    }
+
+    @Test
     fun `continue keeps only its section by title`() {
         val filmItem = film(1)
         val episodeItem = episode(1)
