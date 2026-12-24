@@ -695,6 +695,7 @@ class DownloadService : Service() {
         val id = request.fileId
         val outcome = DownloadFinisher(
             settings = SettingsStore(applicationContext),
+            downloadsDir = { AndroidPaths(applicationContext).downloadsDir },
         ).finish(request)
         when (outcome) {
             DownloadFinisher.Outcome.Kept -> {

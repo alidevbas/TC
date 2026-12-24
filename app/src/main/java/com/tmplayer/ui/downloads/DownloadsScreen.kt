@@ -110,10 +110,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tmplayer.data.AndroidPaths
 import com.tmplayer.data.AndroidStorage
 import com.tmplayer.data.ContentProtection
 import com.tmplayer.data.DiskInfo
 import com.tmplayer.data.DiskSpace
+import com.tmplayer.data.DownloadFinisher
+import com.tmplayer.data.DownloadRequest
 import com.tmplayer.data.LegacyDownloads
 import com.tmplayer.data.LocalDownloads
 import com.tmplayer.data.LocalFileAvailability
@@ -663,10 +666,10 @@ fun DownloadsScreen(
      * or a part downloaded one, which finishes and then moves.
      */
     /**
-     * Keep, for an auto-saved video: it stays where it is, inside the app, and becomes a
-     * download. No re-download, no move: the record is written with no path and the cache's
-     * record of it goes, so the next play cannot delete a file that is now a download's.
-     * The row moves to the Downloads tab, where a kept video lives.
+     * Keep, for an auto-saved video: the whole file is already here, so it moves into the
+     * Downloads folder and is recorded by path, through the same finish a download gets.
+     * Recorded with no path it would need Telegram to re-resolve its file id after a restart,
+     * and offline a kept video would not open. The row moves to the Downloads tab.
      */
     fun saveToDownloads(row: DownloadRow) {
         scope.launch {
@@ -676,8 +679,14 @@ fun DownloadsScreen(
                 toast(ContentProtection.NOT_SAVABLE)
                 return@launch
             }
-            settings.noteDownload(row.record.toMediaItem().copy(fileId = row.fileId), row.chatTitle)
-            runCatching { settings.forgetCachedVideo(row.record.chatId, row.record.messageId) }
+            val outcome = DownloadFinisher(
+                settings = settings,
+                downloadsDir = { AndroidPaths(context).downloadsDir },
+            ).finish(DownloadRequest.from(row.record.toMediaItem().copy(fileId = row.fileId), row.chatTitle))
+            if (outcome is DownloadFinisher.Outcome.Failed) {
+                toast(outcome.reason)
+                return@launch
+            }
             // The row moves to the Downloads tab: show it arriving there.
             if (onePage) {
                 phoneTab = PHONE_DOWNLOADS

@@ -884,7 +884,8 @@ private fun Root() {
         if (auth is AuthState.Ready) OfflineDownloads.restore(context)
     }
 
-    // Downloads from before they had a folder, moved into it once, after sign in: it asks TDLib
+    // Downloads recorded without a path (kept in TDLib's cache by an older finish), moved into
+    // the folder after sign in, every launch until none are left: it asks TDLib
     // where each file is. One notification for the lot while it runs, and a toast naming the
     // folder at the end. Partly downloaded ones stay where they are and say so on the Downloads
     // screen, with Resume.
@@ -896,7 +897,7 @@ private fun Root() {
                     settings = settings,
                     downloadsDir = { AndroidPaths(context).downloadsDir },
                     notifier = CoalescingTransferNotifier(AndroidTransferNotifier(context)),
-                ).migrateOnce()
+                ).migrate()
             }.getOrNull()
         }
         LegacyDownloads.toast(result)?.let(toast)
