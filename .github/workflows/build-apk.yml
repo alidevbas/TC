@@ -86,6 +86,11 @@ jobs:
           tar -xzf tc-assets.tar.gz
           rm tc-assets.tar.gz
 
+      - name: Run the downloads regression tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testReleaseUnitTest --tests "com.tmplayer.data.LegacyDownloadsTest" --tests "com.tmplayer.data.DownloadFinisherTest" -PtmVersionName="${{ inputs.version }}"
+
       - name: Build the release APK
         # The repo holds gradlew without its executable bit (the API push
         # does not keep file modes), so it is set here before running it.
