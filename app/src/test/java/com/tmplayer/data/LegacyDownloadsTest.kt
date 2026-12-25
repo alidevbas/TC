@@ -114,6 +114,30 @@ class LegacyDownloadsTest {
     }
 
     @Test
+    fun `a record Telegram never answers for does not hold the pass`() = runBlocking {
+        // Offline after a restart: re-resolving the stale id asks Telegram and no answer
+        // comes. The pass must give up on that record and finish, or the Downloads screen
+        // behind it never finishes counting and reads as not opening.
+        val hanging = object : TdFiles {
+            override suspend fun currentFileId(chatId: Long, messageId: Long, storedFileId: Int): Int {
+                kotlinx.coroutines.delay(Long.MAX_VALUE)
+                return storedFileId
+            }
+            override suspend fun deleteFile(fileId: Int) = Unit
+            override suspend fun localDownloadedBytes(fileId: Int): Long = 0L
+            override suspend fun localPathAnyway(fileId: Int): String? = null
+        }
+        settings.noteDownload(item(9), "Chat")
+
+        val result = LegacyDownloads(
+            settings, { downloads }, hanging, { null }, Recorder(), resolveTimeoutMs = 50,
+        ).migrate()
+
+        assertEquals(LegacyDownloads.Result(moved = 0, partial = 0, failed = 0), result)
+        assertNull(settings.downloadRecord(-100L, 9L)!!.localPath)
+    }
+
+    @Test
     fun `nothing to move says nothing and still marks the move done`() = runBlocking {
         val notes = Recorder()
         val result = LegacyDownloads(settings, { downloads }, FakeTdFiles(), { null }, notes).migrateOnce()!!

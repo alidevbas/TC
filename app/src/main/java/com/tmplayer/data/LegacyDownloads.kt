@@ -3,6 +3,7 @@ package com.tmplayer.data
 import com.tmplayer.i18n.L
 import com.tmplayer.platform.NoTransferNotifier
 import com.tmplayer.platform.TransferNotifier
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.IOException
 
@@ -27,6 +28,8 @@ class LegacyDownloads(
     private val td: TdFiles = TdFiles.Live,
     private val completePath: suspend (Int) -> String? = { Td.localFilePath(it) },
     private val notifier: TransferNotifier = NoTransferNotifier,
+    /** How long one stale record may wait on Telegram before it is left for the next launch. */
+    private val resolveTimeoutMs: Long = Td.LOOKUP_TIMEOUT_MS,
 ) {
     /** What a pass did. */
     data class Result(val moved: Int, val partial: Int, val failed: Int)
@@ -47,8 +50,13 @@ class LegacyDownloads(
         val whole = mutableListOf<Pair<ResumeRecord, Pair<Int, String>>>()
         var partial = 0
         for (record in legacy) {
-            val fileId = runCatching { td.currentFileId(record.chatId, record.messageId, record.fileId) }
-                .getOrDefault(record.fileId)
+            // Bounded per record: offline, re-resolving a stale id asks Telegram and the ask
+            // may never answer. One such record must not hold the whole pass (and, through
+            // the history it rewrites, the Downloads screen) for the rest of the launch.
+            val fileId = withTimeoutOrNull(resolveTimeoutMs) {
+                runCatching { td.currentFileId(record.chatId, record.messageId, record.fileId) }
+                    .getOrDefault(record.fileId)
+            } ?: record.fileId
             val path = runCatching { completePath(fileId) }.getOrNull()
             when {
                 path != null -> whole += record to (fileId to path)

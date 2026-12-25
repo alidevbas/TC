@@ -1426,7 +1426,8 @@ object Td {
      */
     suspend fun maySave(chatId: Long, messageId: Long): Boolean {
         if (chatId == 0L || messageId == 0L) return true
-        return runCatching { refreshMedia(chatId, messageId) }.getOrNull()?.canBeSaved ?: true
+        // Bounded: an unanswered ask offline must not hold a finish (or a screen) forever.
+        return (lookupMedia(chatId, messageId) as? MessageLookup.Found)?.item?.canBeSaved ?: true
     }
 
     /** Verifies both TDLib's flag and the actual file before promising offline playback. */
@@ -1461,7 +1462,11 @@ object Td {
     suspend fun currentFileId(chatId: Long, messageId: Long, storedFileId: Int, quality: Int = 0): Int {
         if (localDownloadedBytes(storedFileId) > 0) return storedFileId
         // A Telegram copy (CP80) asked for by its height: that copy's file in the message as it is now.
-        return refreshMedia(chatId, messageId)?.let { TelegramQualities.fileFor(it, quality) } ?: storedFileId
+        // Bounded by lookupMedia's timeout: this re-resolution runs for every stale row on the
+        // Downloads screen and in the launch migration, and offline an unbounded getMessage
+        // never answers, so the screen never finished counting and read as not opening at all.
+        val item = (lookupMedia(chatId, messageId) as? MessageLookup.Found)?.item
+        return item?.let { TelegramQualities.fileFor(it, quality) } ?: storedFileId
     }
 
     /**

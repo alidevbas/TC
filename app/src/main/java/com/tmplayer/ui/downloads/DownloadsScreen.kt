@@ -566,30 +566,42 @@ fun DownloadsScreen(
             val disk: DiskInfo,
         )
 
-        val measured = withContext(Dispatchers.IO) {
+        // Counted in a finally: a measurement that throws must leave the page showing what
+        // it has, never stuck before its first count, which reads as the screen not opening.
+        val measured = try {
+            withContext(Dispatchers.IO) {
             val readDisk = DiskSpace.read(context)
             val measuredSplit = runCatching { StorageSplit.measure(context) }
                 .getOrDefault(StorageSplit.EMPTY)
             // Every record measured at once rather than one after another: they are independent
             // questions of TDLib, and fifty of them fifty waits deep reads as a hang.
+            // One bad record drops only itself: the rest of the page still counts.
             val keptRows = known
-                .map { async { measure(it) } }
+                .map { async { runCatching { measure(it) }.getOrNull() } }
                 .awaitAll()
                 .filterNotNull()
             val downloadedMessages = known.map { it.chatId to it.messageId }.toSet()
             val cachedNow = runCatching { settings.cachedVideosNow() }.getOrDefault(emptyList())
-                .map { async { measureCached(it, downloadedMessages) } }
+                .map { async { runCatching { measureCached(it, downloadedMessages) }.getOrNull() } }
                 .awaitAll()
                 .filterNotNull()
 
             Measured(keptRows, cachedNow, measuredSplit, readDisk)
+            }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        } finally {
+            counted = true
         }
 
-        rows = measured.rows
-        cachedRows = measured.cached
-        split = measured.split
-        disk = measured.disk
-        counted = true
+        if (measured != null) {
+            rows = measured.rows
+            cachedRows = measured.cached
+            split = measured.split
+            disk = measured.disk
+        }
     }
 
     // One trigger, not three. These keys all change together when a download finishes, and three
