@@ -42,8 +42,17 @@ class LegacyDownloads(
 
     /** One pass over every record without a path. Sets the done flag when nothing failed. */
     suspend fun migrate(): Result {
-        val legacy = runCatching { settings.downloadsNow() }.getOrDefault(emptyList())
-            .filter { it.localPath == null }
+        val all = runCatching { settings.downloadsNow() }.getOrDefault(emptyList())
+        // Heal records an earlier migration moved without recording the landed size: the
+        // advertised size can exceed the file, and stateOf reads such a download as missing.
+        for (record in all) {
+            val path = record.localPath ?: continue
+            val file = File(path)
+            if (file.isFile && file.length() > 0 && record.sizeBytes > file.length()) {
+                runCatching { settings.setDownloadPath(record.chatId, record.messageId, path, file.length()) }
+            }
+        }
+        val legacy = all.filter { it.localPath == null }
 
         // Resolved first, all of them, so the notification can say how many are moving before
         // the first one does.
@@ -79,10 +88,19 @@ class LegacyDownloads(
                     downloadsDir(),
                     DownloadFiles.safeName(record.title, source.name),
                 )
-                settings.setDownloadPath(record.chatId, record.messageId, target.absolutePath)
-                runCatching { settings.forgetCachedVideo(record.chatId, record.messageId) }
-                runCatching { td.deleteFile(fileId) }
-                moved++
+                // Record the size it landed at: the advertised size can exceed the file, and
+                // stateOf would then read a whole download as missing. Only let TDLib go
+                // once the record actually points at the moved file.
+                val recorded = runCatching {
+                    settings.setDownloadPath(record.chatId, record.messageId, target.absolutePath, target.length())
+                }.getOrDefault(false)
+                if (!recorded) {
+                    failed++
+                } else {
+                    runCatching { settings.forgetCachedVideo(record.chatId, record.messageId) }
+                    runCatching { td.deleteFile(fileId) }
+                    moved++
+                }
             } catch (_: IOException) {
                 failed++
             }

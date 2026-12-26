@@ -3242,7 +3242,7 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
      *
      * @return whether there was a record to update.
      */
-    suspend fun setDownloadPath(chatId: Long, messageId: Long, localPath: String?): Boolean {
+    suspend fun setDownloadPath(chatId: Long, messageId: Long, localPath: String?, sizeBytes: Long? = null): Boolean {
         var updated = false
         prefs.edit { prefs ->
             val key = downloadKey(chatId, messageId)
@@ -3252,7 +3252,7 @@ class SettingsStore(private val prefs: DataStore<Preferences>) : AllowedChatsSou
                 fileId = record.fileId,
                 title = record.title,
                 chatTitle = record.chatTitle,
-                sizeBytes = record.sizeBytes,
+                sizeBytes = sizeBytes ?: record.sizeBytes,
                 durationSec = record.durationSec,
                 updatedAt = record.updatedAt,
                 localPath = localPath,

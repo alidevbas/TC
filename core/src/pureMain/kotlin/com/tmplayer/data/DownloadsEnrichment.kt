@@ -24,7 +24,13 @@ object DownloadsEnrichment {
             local.map { item ->
                 async {
                     withTimeoutOrNull(timeoutMs) {
-                        runCatching { measure(item) }.getOrNull()
+                        try {
+                            measure(item)
+                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            null
+                        }
                     } ?: item
                 }
             }.awaitAll()

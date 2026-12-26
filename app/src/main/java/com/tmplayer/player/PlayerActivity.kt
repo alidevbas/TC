@@ -2477,7 +2477,15 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         }
 
         itemScope.launch {
-            val session = Td.awaitAuthorizedSession()
+            // A downloaded file plays from disk: it must not wait forever on an authorized
+            // Telegram session that may never come (offline, session ended, TDLib stuck).
+            val downloadedEarly = LocalDownloads.videoFor(settings, chatId, messageId)
+            val session = if (downloadedEarly != null) {
+                withTimeoutOrNull(Td.LOOKUP_TIMEOUT_MS) { Td.awaitAuthorizedSession() }
+                    ?: Td.awaitAnySession()
+            } else {
+                Td.awaitAuthorizedSession()
+            }
             markStart("session ready", STAGE_SESSION)
             // The settings the player is built with, read side by side and alongside the file's
             // own decisions below, rather than one after another once those are made: each is a
@@ -2511,12 +2519,12 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                 showError(why, retryable = false)
                 return@launch
             }
-            val joined = mayBeJoined() && findPieces(session.client)
+            val joined = downloadedEarly == null && mayBeJoined() && findPieces(session.client)
             if (joined && !prepareJoined(session.client)) return@launch
             // The download index first. Every way into this screen passes here, the next episode
             // and autoplay included, so a downloaded episode plays from its file however it was
             // reached.
-            val downloaded = if (joined) null else LocalDownloads.videoFor(settings, chatId, messageId)
+            val downloaded = if (joined) null else downloadedEarly
             downloadedVideo = downloaded
             if (joined) {
                 // Decided for every piece in [prepareJoined].
