@@ -117,6 +117,7 @@ import com.tmplayer.data.DiskInfo
 import com.tmplayer.data.DiskSpace
 import com.tmplayer.data.DownloadFinisher
 import com.tmplayer.data.DownloadRequest
+import com.tmplayer.data.DownloadsEnrichment
 import com.tmplayer.data.LegacyDownloads
 import com.tmplayer.data.LocalDownloads
 import com.tmplayer.data.LocalFileAvailability
@@ -167,6 +168,8 @@ import com.tmplayer.ui.theme.glassSurface
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -556,51 +559,67 @@ fun DownloadsScreen(
      * `walkTopDown` of five media directories with a `length()` on every file in them: left on
      * Main that is a frozen screen on entry and again every time a download finishes.
      *
-     * The state is written once, at the end, back on the caller's dispatcher.
+     * Local rows are written first, on the caller's dispatcher; measured figures replace them.
      */
     suspend fun refresh(known: List<ResumeRecord>) {
-        data class Measured(
-            val rows: List<DownloadRow>,
-            val cached: List<DownloadRow>,
-            val split: StorageSplit,
-            val disk: DiskInfo,
-        )
-
-        // Counted in a finally: a measurement that throws must leave the page showing what
-        // it has, never stuck before its first count, which reads as the screen not opening.
-        val measured = try {
-            withContext(Dispatchers.IO) {
-            val readDisk = DiskSpace.read(context)
-            val measuredSplit = runCatching { StorageSplit.measure(context) }
-                .getOrDefault(StorageSplit.EMPTY)
-            // Every record measured at once rather than one after another: they are independent
-            // questions of TDLib, and fifty of them fifty waits deep reads as a hang.
-            // One bad record drops only itself: the rest of the page still counts.
-            val keptRows = known
-                .map { async { runCatching { measure(it) }.getOrNull() } }
-                .awaitAll()
-                .filterNotNull()
+        // Local records first: the screen opens and counts from what is stored on this
+        // device, before any measuring or Telegram resolving. Enrichment below only
+        // replaces figures in place; it can never gate opening or the count.
+        val localRows = known.map { record ->
+            DownloadRow(
+                key = "kept_${record.chatId}_${record.messageId}",
+                title = record.title,
+                bytes = record.sizeBytes.coerceAtLeast(0L),
+                totalBytes = record.sizeBytes,
+                complete = record.localPath != null,
+                record = record,
+                chatTitle = record.chatTitle,
+                durationSec = record.durationSec,
+                state = if (record.localPath != null) {
+                    LocalDownloads.FileState.Present
+                } else {
+                    LocalDownloads.FileState.Legacy
+                },
+            )
+        }
+        try {
+            rows = DownloadsEnrichment.enrich(
+                local = localRows,
+                publishLocal = { published ->
+                    rows = published
+                    counted = true
+                },
+            ) { local ->
+                withContext(Dispatchers.IO) { measure(local.record) }
+            }
+            // Cached rows and storage figures are enrichment too, after the kept list.
             val downloadedMessages = known.map { it.chatId to it.messageId }.toSet()
-            val cachedNow = runCatching { settings.cachedVideosNow() }.getOrDefault(emptyList())
-                .map { async { runCatching { measureCached(it, downloadedMessages) }.getOrNull() } }
-                .awaitAll()
-                .filterNotNull()
-
-            Measured(keptRows, cachedNow, measuredSplit, readDisk)
+            val cachedRecords = withContext(Dispatchers.IO) {
+                runCatching { settings.cachedVideosNow() }.getOrDefault(emptyList())
+            }
+            cachedRows = coroutineScope {
+                cachedRecords.map { record ->
+                    async {
+                        withTimeoutOrNull(DownloadsEnrichment.TIMEOUT_MS) {
+                            withContext(Dispatchers.IO) {
+                                runCatching { measureCached(record, downloadedMessages) }.getOrNull()
+                            }
+                        }
+                    }
+                }.awaitAll().filterNotNull()
+            }
+            withTimeoutOrNull(DownloadsEnrichment.TIMEOUT_MS) {
+                withContext(Dispatchers.IO) {
+                    disk = runCatching { DiskSpace.read(context) }.getOrDefault(disk)
+                    split = runCatching { StorageSplit.measure(context) }.getOrDefault(split)
+                }
             }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            null
+            // The local rows already published stay on screen.
         } finally {
             counted = true
-        }
-
-        if (measured != null) {
-            rows = measured.rows
-            cachedRows = measured.cached
-            split = measured.split
-            disk = measured.disk
         }
     }
 

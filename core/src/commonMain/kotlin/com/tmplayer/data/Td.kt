@@ -1381,8 +1381,17 @@ object Td {
         return if (left <= 0) 0 else ((left + 999) / 1000).toInt()
     }
 
-    suspend fun storageUsedBytes(): Long =
-        current?.getStorageStatisticsFast()?.valueOrNull?.filesSize ?: 0L
+    suspend fun storageUsedBytes(): Long {
+        val td = current ?: return 0L
+        // Bounded: a statistics ask TDLib never answers must not hold a screen count.
+        return withTimeoutOrNull(LOOKUP_TIMEOUT_MS) {
+            td.getStorageStatisticsFast().valueOrNull?.filesSize
+        } ?: 0L
+    }
+
+    /** One getFile, bounded: offline or a stalled session must not hold a screen forever. */
+    private suspend fun boundedFile(fileId: Int) =
+        current?.let { td -> withTimeoutOrNull(LOOKUP_TIMEOUT_MS) { td.getFile(fileId).valueOrNull } }
 
     /**
      * The video a stored row points at, asked for again from Telegram.
@@ -1433,7 +1442,7 @@ object Td {
     /** Verifies both TDLib's flag and the actual file before promising offline playback. */
     suspend fun localFileAvailability(fileId: Int): LocalFileAvailability {
         val td = current ?: return LocalFileAvailability.Missing
-        val file = td.getFile(fileId).valueOrNull ?: return LocalFileAvailability.Missing
+        val file = boundedFile(fileId) ?: return LocalFileAvailability.Missing
         val local = file.local
         val diskFile = local.path.takeIf { it.isNotBlank() }?.let(::File)
         return LocalFilePolicy.evaluate(
@@ -1479,7 +1488,7 @@ object Td {
     suspend fun fileIdFits(fileId: Int, sizeBytes: Long): Boolean {
         if (sizeBytes <= 0L) return true
         val td = current ?: return true
-        val file = td.getFile(fileId).valueOrNull ?: return false
+        val file = boundedFile(fileId) ?: return false
         val size = if (file.size > 0) file.size else file.expectedSize
         return size == sizeBytes
     }
@@ -1487,7 +1496,7 @@ object Td {
     /** How much of a file is already on disk, whether or not the download ever finished. */
     suspend fun localDownloadedBytes(fileId: Int): Long {
         val td = current ?: return 0L
-        return td.getFile(fileId).valueOrNull?.local?.downloadedSize ?: 0L
+        return boundedFile(fileId)?.local?.downloadedSize ?: 0L
     }
 
     /**
@@ -1498,7 +1507,7 @@ object Td {
      */
     suspend fun remoteDatacenter(fileId: Int): Int? {
         val td = current ?: return null
-        return com.tmplayer.player.FileDatacenter.of(td.getFile(fileId).valueOrNull?.remote?.id)
+        return com.tmplayer.player.FileDatacenter.of(boundedFile(fileId)?.remote?.id)
     }
 
     /**
@@ -1522,7 +1531,7 @@ object Td {
     suspend fun localFilePath(fileId: Int): String? {
         if (localFileAvailability(fileId) != LocalFileAvailability.Complete) return null
         val td = current ?: return null
-        return td.getFile(fileId).valueOrNull?.local?.path?.takeIf { it.isNotBlank() }
+        return boundedFile(fileId)?.local?.path?.takeIf { it.isNotBlank() }
     }
 
     /**
@@ -1534,7 +1543,7 @@ object Td {
      */
     suspend fun localPathAnyway(fileId: Int): String? {
         val td = current ?: return null
-        return td.getFile(fileId).valueOrNull?.local?.path?.takeIf { it.isNotBlank() }
+        return boundedFile(fileId)?.local?.path?.takeIf { it.isNotBlank() }
     }
 
     suspend fun isFileCached(fileId: Int): Boolean =
