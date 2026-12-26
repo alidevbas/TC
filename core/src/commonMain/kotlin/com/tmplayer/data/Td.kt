@@ -1407,7 +1407,9 @@ object Td {
      */
     suspend fun refreshMedia(chatId: Long, messageId: Long): MediaItem? {
         val td = current ?: return null
-        return (ChatRepository(td).lookupMedia(chatId, messageId) as? MessageLookup.Found)?.item
+        return withTimeoutOrNull(LOOKUP_TIMEOUT_MS) {
+            (ChatRepository(td).lookupMedia(chatId, messageId) as? MessageLookup.Found)?.item
+        }
     }
 
     /**
@@ -1519,7 +1521,9 @@ object Td {
      */
     suspend fun deleteFile(fileId: Int) {
         val td = current ?: return
-        runCatching { td.deleteFile(fileId) }
+        // Bounded: this runs at the end of a download finish, and a TDLib that never
+        // answers must not wedge the single download slot with the file already kept.
+        withTimeoutOrNull(LOOKUP_TIMEOUT_MS) { runCatching { td.deleteFile(fileId) } }
     }
 
     /**
@@ -1676,7 +1680,9 @@ object Td {
      */
     suspend fun cancelDownload(fileId: Int) {
         val td = current ?: return
-        runCatching { td.cancelDownloadFile(fileId, onlyIfPending = false) }
+        withTimeoutOrNull(LOOKUP_TIMEOUT_MS) {
+            runCatching { td.cancelDownloadFile(fileId, onlyIfPending = false) }
+        }
     }
 
     /**
