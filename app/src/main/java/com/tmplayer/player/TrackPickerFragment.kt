@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -694,8 +695,43 @@ class TrackPickerFragment : Fragment() {
         // and the ticked segment after a press, rather than only when the picker opens again.
         @Suppress("UNUSED_EXPRESSION") version
         val subtitles = trackType == C.TRACK_TYPE_TEXT
+        val autoSyncTick = com.tmplayer.ui.components.rememberToggleTick()
         if (timing) {
             ChoiceSection(L.tracksSectionTiming)
+            if (subtitles) {
+                // The same two controls the remote's timing lines carry, drawn for a finger:
+                // without them the touch panel hid the switch and the two-tap sync entirely.
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .toggleable(value = host.autoSyncNow(), role = Role.Switch) { on ->
+                            autoSyncTick(on); host.setAutoSync(on); onInPlace()
+                        }
+                        .padding(horizontal = ADJUST_PAD, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        M3Text(L.tracksAutoSync, style = M3Theme.typography.bodyLarge, color = Tone.text)
+                        M3Text(L.tracksAutoSyncDetail, style = M3Theme.typography.bodySmall, color = Tone.muted)
+                    }
+                    Switch(checked = host.autoSyncNow(), onCheckedChange = null)
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .clickable(role = Role.Button) { host.syncByLines() }
+                        .padding(horizontal = ADJUST_PAD, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        M3Text(L.tracksSyncByLines, style = M3Theme.typography.bodyLarge, color = Tone.text)
+                        M3Text(L.tracksSyncByLinesDetail, style = M3Theme.typography.bodySmall, color = Tone.muted)
+                    }
+                    M3Icon(TmIcons.Check, contentDescription = null, tint = Tone.muted, modifier = Modifier.size(20.dp))
+                }
+            }
             val delays = host.syncDelaysNow()
             val ms = if (subtitles) delays.subtitleMs else delays.audioMs
             fun nudge(direction: Int) {
