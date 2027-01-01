@@ -3731,6 +3731,7 @@
     "sync_by_lines_detail": "Tap when you hear the line on screen; tap again later to fix drift",
     "sync_failed": "Could not sync automatically; timing is yours to set",
     "sync_found": "Subtitles synced: {delay}",
+    "sync_listening": "Listening to line the subtitles up with the sound",
     "track_number": "Track {number}"
   },
   "trailer": {

@@ -421,6 +421,15 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private var syncApplyingOwn = false
     private var syncAutoTries = 0
 
+    // The audio ear, for a video with no embedded subtitle track to line up against: the
+    // loudness windows the audio processor files while it plays, the processor itself, and
+    // the job that asks the ear for an answer until it has one it can prove.
+    private val earLevels = SubtitleEarLevels()
+    @Volatile private var earProcessor: SubtitleEarProcessor? = null
+    private var earJob: Job? = null
+    private var earPendingOffset: Double? = null
+    private var earPendingWindows = 0
+
     /** The viewer's Downmix to stereo answer, or null for the device default. See [AudioDownmix.wanted]. */
     private var downmixChoice: Boolean? = null
 
@@ -2556,6 +2565,10 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             // The embedded subtitle line starts of a downloaded file, for automatic sync.
             syncReferenceTracks = emptyList()
             syncHeardStarts.clear()
+            earJob?.cancel()
+            earJob = null
+            earPendingOffset = null
+            synchronized(earLevels) { earLevels.clear() }
             downloaded?.file?.let { localFile ->
                 lifecycleScope.launch {
                     syncReferenceTracks = withContext(Dispatchers.IO) {
@@ -4462,8 +4475,14 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                     it.level = evenVolumeOn
                     volumeBoost = it
                 }
+                // First in the chain, so it hears the track as made, at the picture's moment,
+                // before the fold, the shaping and the delay move anything.
+                val ear = SubtitleEarProcessor(earLevels).also {
+                    it.listening = autoSyncNow()
+                    earProcessor = it
+                }
                 val processors = if (folds.isEmpty()) {
-                    arrayOf<AudioProcessor>(boost, offset)
+                    arrayOf<AudioProcessor>(ear, boost, offset)
                 } else {
                     val mixer = ChannelMixingAudioProcessor()
                     folds.forEach { fold ->
@@ -4493,7 +4512,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
                             },
                         )
                     }
-                    arrayOf<AudioProcessor>(mixer, boost, offset)
+                    arrayOf<AudioProcessor>(ear, mixer, boost, offset)
                 }
                 // Twice Media3's passthrough allowance, and four times its AC-3 multiplier: about
                 // two seconds of bitstream instead of half a second. The stock figure is what let
@@ -6752,6 +6771,14 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
 
     override fun setAutoSync(value: Boolean) {
         runCatching { subtitleSyncStore.autoSync = value }
+        earProcessor?.listening = value
+        if (!value) {
+            earJob?.cancel()
+            earJob = null
+            earPendingOffset = null
+        } else if (syncCorrection == null && syncExternalFile != null) {
+            startEarSync()
+        }
     }
 
     /** Whether the text track showing now is a file laid over the video, not an embedded one. */
@@ -6780,6 +6807,9 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private fun prepareSubtitleSync(file: File, label: String): File {
         syncPrepareFailedWithReference = false
         if (syncApplyingOwn) return file
+        earJob?.cancel()
+        earJob = null
+        earPendingOffset = null
         val extension = ExternalSubtitle.extensionOf(file.name)
         if (extension !in setOf("srt", "vtt", "ass", "ssa")) return file
         val text = runCatching {
@@ -6809,8 +6839,11 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             syncCorrection = null
             if (autoSyncNow() && (syncReferenceTracks.isNotEmpty() || syncHeardStarts.size >= 6)) {
                 syncPrepareFailedWithReference = true
-                showGestureFeedback(L.tracksSyncFailed)
             }
+            // No reference lines, or none that proved anything: the ear listens to the
+            // sound itself while the video plays and lines the file up from that. This is
+            // the streaming case, where there is no downloaded file to read tracks from.
+            if (autoSyncNow()) startEarSync()
             return if (text != runCatching { file.readText() }.getOrNull()) {
                 writeSyncedCopy(text, extension) ?: file
             } else {
@@ -6828,6 +6861,86 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         return writeSyncedCopy(SubtitleCues.retime(text, extension, correction), extension) ?: file
     }
 
+    /**
+     * The audio ear at work: while the outside subtitle showing has no proved correction,
+     * ask the loudness windows for one every few seconds. An answer is applied only when
+     * two stretches of sound agree on it, either the two halves of what is already held or
+     * two estimates with fresh sound between them, because one loud scene can fool the
+     * correlation once. The job stops by itself: on an answer, on the subtitle or the
+     * switch changing, and after [EAR_MAX_WAIT_MS] with nothing proved, when the viewer is
+     * told plainly and the manual lines are theirs. Passthrough audio and the VLC engine
+     * never reach the processor, so the ear hears nothing there and the wait ends the same.
+     */
+    private fun startEarSync() {
+        earJob?.cancel()
+        earPendingOffset = null
+        earPendingWindows = 0
+        val file = syncExternalFile ?: return
+        val label = syncExternalLabel
+        val cues = syncExternalCues
+        if (cues.isEmpty() || syncCorrection != null) return
+        earProcessor?.listening = true
+        if (!syncPrepareFailedWithReference) showGestureFeedback(L.tracksSyncListening)
+        val speech = cues.map { it.startSec to it.endSec }
+        earJob = lifecycleScope.launch {
+            var waitedMs = 0L
+            while (waitedMs <= EAR_MAX_WAIT_MS) {
+                if (!autoSyncNow() || syncCorrection != null || syncExternalFile !== file) return@launch
+                val held = synchronized(earLevels) { earLevels.size }
+                val answer = withContext(Dispatchers.Default) {
+                    synchronized(earLevels) {
+                        earLevels.estimateConfirmed(speech) ?: earLevels.estimate(speech)
+                    }
+                }
+                if (answer != null) {
+                    val pending = earPendingOffset
+                    val fresh = held >= earPendingWindows + EAR_FRESH_WINDOWS
+                    if (pending != null && fresh &&
+                        kotlin.math.abs(answer.offsetSec - pending) <= SubtitleEarLevels.AGREE_SEC
+                    ) {
+                        applyEarCorrection(file, label, (answer.offsetSec + pending) / 2.0)
+                        return@launch
+                    }
+                    if (pending == null ||
+                        kotlin.math.abs(answer.offsetSec - pending) > SubtitleEarLevels.AGREE_SEC
+                    ) {
+                        earPendingOffset = answer.offsetSec
+                        earPendingWindows = held
+                    }
+                }
+                delay(EAR_ASK_MS)
+                waitedMs += EAR_ASK_MS
+            }
+            if (autoSyncNow() && syncCorrection == null && syncExternalFile === file) {
+                showGestureFeedback(L.tracksSyncFailed)
+            }
+        }
+    }
+
+    /** An ear answer proved twice: retime the file, lay it over again, remember it. */
+    private fun applyEarCorrection(file: File, label: String, offsetSec: Double) {
+        if (!autoSyncNow() || syncCorrection != null || syncExternalFile !== file) return
+        val correction = SubtitleSync.Correction(offsetSec, 1.0, 1.0, 0)
+        syncCorrection = correction
+        earPendingOffset = null
+        runCatching {
+            subtitleSyncStore.remember(syncKey(label), syncFingerprint(), correction)
+        }
+        val extension = ExternalSubtitle.extensionOf(file.name)
+        val text = runCatching { SubtitleCues.repairMojibake(file.readText()) }.getOrNull() ?: return
+        val retimed = writeSyncedCopy(SubtitleCues.retime(text, extension, correction), extension)
+            ?: return
+        syncApplyingOwn = true
+        try {
+            subtitleFiles.attachFile(retimed, label)
+        } finally {
+            syncApplyingOwn = false
+        }
+        showGestureFeedback(
+            L.tracksSyncFound(SyncDelays.label((correction.offsetSec * 1000).toLong()))
+        )
+    }
+
     /** A retimed copy in the subtitle cache, or null when it cannot be written. */
     private fun writeSyncedCopy(text: String, extension: String): File? = runCatching {
         val folder = File(cacheDir, "subtitles").apply { mkdirs() }
@@ -6840,6 +6953,9 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
      * drift. The correction is remembered for this release, like an automatic one.
      */
     override fun syncByLines() {
+        earJob?.cancel()
+        earJob = null
+        earPendingOffset = null
         val exo = playing ?: player ?: return
         val original = syncExternalFile ?: return
         val cues = syncExternalCues
@@ -11050,6 +11166,14 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
 
         /** How often a running A-B repeat looks at the position: the loop overruns its end by at most this. */
         private const val LOOP_TICK_MS = 100L
+        /** How often the audio ear is asked for an answer while it listens. */
+        private const val EAR_ASK_MS = 15_000L
+
+        /** The ear gives up after this long with nothing proved, and says so. */
+        private const val EAR_MAX_WAIT_MS = 10 * 60_000L
+
+        /** Fresh sound, in windows, between the ear's two agreeing estimates. */
+        private const val EAR_FRESH_WINDOWS = 200
 
         /** How soon after picture in picture ends a stop counts as its window being closed. */
         private const val PIP_CLOSE_GRACE_MS = 1_500L

@@ -90,6 +90,43 @@ class SubtitleSyncTest {
     }
 
     @Test
+    fun `the ear collector keeps windows by moment and reads across no gap`() {
+        val ear = SubtitleEarLevels()
+        // Two stretches of sound with a seek between them: the longer stretch wins, and
+        // a moment heard again after seeking back is one window, not two.
+        for (i in 0 until 100) ear.add(i / 10.0, 0.5)
+        for (i in 0 until 300) ear.add(500.0 + i / 10.0, 0.6)
+        ear.add(500.0, 0.1)
+        ear.add(Double.NaN, 0.5)
+        ear.add(10.0, -1.0)
+        val segment = ear.longestSegment()
+        assertNotNull(segment)
+        assertEquals(500.0, segment!!.startSec, 0.001)
+        assertEquals(300, segment.levels.size)
+        assertEquals(0.6, segment.levels.first(), 0.001)
+        // Too little unbroken sound: no estimate, however the subtitle looks.
+        assertNull(ear.estimate(reference().map { it to it + 2.0 }))
+        assertNull(ear.estimateConfirmed(reference().map { it to it + 2.0 }))
+    }
+
+    @Test
+    fun `the ear confirms a shift from two halves of streamed sound`() {
+        // Ten minutes of sound with no embedded track anywhere: dialogue loud, gaps
+        // quiet, and an outside subtitle three seconds early throughout.
+        val ref = reference().filter { it < 590.0 }
+        val speech = ref.map { (it - 3.0) to (it - 3.0 + 2.4) }
+        val ear = SubtitleEarLevels()
+        for (i in 0 until 6000) {
+            val at = i / 10.0
+            val speaking = ref.any { at >= it && at < it + 2.4 }
+            ear.add(at, if (speaking) 0.9 else 0.05)
+        }
+        val correction = ear.estimateConfirmed(speech)
+        assertNotNull(correction)
+        assertEquals(3.0, correction!!.offsetSec, 0.15)
+    }
+
+    @Test
     fun `two manual taps give the linear scale`() {
         val first = SubtitleSync.Tap(cueSec = 100.0, heardSec = 103.0)
         val second = SubtitleSync.Tap(cueSec = 1100.0, heardSec = 1145.7)
