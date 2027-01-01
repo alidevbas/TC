@@ -58,6 +58,13 @@ class SubtitleFiles(
     /** Told of each file put over the video (loaded from the phone or fetched online), for its handover to another player. */
     var onAttached: ((File) -> Unit)? = null
 
+    /**
+     * Given each file and its label before it is laid over the video, and answers the file to
+     * actually show: automatic sync retimes a copy here, so the correction is in the file every
+     * engine and every cast receiver reads. The file it answers may be the one it was given.
+     */
+    var prepare: ((File, String) -> File)? = null
+
     /** The id of the file just loaded, until its track shows up and is selected. */
     private var pending: Pair<String, String>? = null
 
@@ -153,9 +160,12 @@ class SubtitleFiles(
         }
     }
 
-    private fun attach(copy: Copy.Done, name: String, handover: Boolean = true) {
+    private fun attach(copyIn: Copy.Done, name: String, handover: Boolean = true) {
         val exo = player() ?: return
         val video = exo.currentMediaItem?.localConfiguration?.uri ?: return
+        // Automatic sync may hand back a retimed copy; a failure there shows the file as it came.
+        val prepared = runCatching { prepare?.invoke(copyIn.file, name) }.getOrNull()
+        val copy = if (prepared != null && prepared.isFile) copyIn.copy(file = prepared) else copyIn
         val id = "external-${loaded.size + 1}"
         loaded += Media3Item.SubtitleConfiguration.Builder(Uri.fromFile(copy.file))
             .setMimeType(copy.mimeType)

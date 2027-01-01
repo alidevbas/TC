@@ -363,19 +363,47 @@ class TrackPickerFragment : Fragment() {
             host.stepDelay(trackType, direction)
             onInPlace()
         }
-        return listOf(
-            Line("earlier", if (subtitles) L.tracksSubtitlesEarlier else L.tracksSoundEarlier, step, icon = TmIcons.ChevronLeft, group = Group.Timing) { nudge(-1) },
-            Line("later", if (subtitles) L.tracksSubtitlesLater else L.tracksSoundLater, step, icon = TmIcons.ChevronRight, group = Group.Timing) { nudge(1) },
+        return buildList {
+            if (subtitles) {
+                // Automatic sync first: it is what most outside subtitles need, and the manual
+                // lines under it stay for whatever it cannot settle.
+                add(
+                    Line(
+                        key = "auto_sync",
+                        title = L.tracksAutoSync,
+                        detail = L.tracksAutoSyncDetail,
+                        icon = TmIcons.Clock,
+                        selected = host.autoSyncNow(),
+                        group = Group.Timing,
+                    ) {
+                        host.setAutoSync(!host.autoSyncNow())
+                        onInPlace()
+                    }
+                )
+                add(
+                    Line(
+                        key = "sync_by_lines",
+                        title = L.tracksSyncByLines,
+                        detail = L.tracksSyncByLinesDetail,
+                        icon = TmIcons.Check,
+                        group = Group.Timing,
+                    ) { host.syncByLines() }
+                )
+            }
+            add(Line("earlier", if (subtitles) L.tracksSubtitlesEarlier else L.tracksSoundEarlier, step, icon = TmIcons.ChevronLeft, group = Group.Timing) { nudge(-1) })
+            add(Line("later", if (subtitles) L.tracksSubtitlesLater else L.tracksSoundLater, step, icon = TmIcons.ChevronRight, group = Group.Timing) { nudge(1) })
             // Greys itself out at zero, but keeps the remote: the row stays focusable.
-            Line(
-                key = "reset",
-                title = L.tracksResetTiming,
-                detail = if (ms == 0L) L.tracksDelayNone else L.tracksDelayNow(SyncDelays.label(ms)),
-                icon = TmIcons.Refresh,
-                enabled = ms != 0L,
-                group = Group.Timing,
-            ) { nudge(0) },
-        )
+            add(
+                Line(
+                    key = "reset",
+                    title = L.tracksResetTiming,
+                    detail = if (ms == 0L) L.tracksDelayNone else L.tracksDelayNow(SyncDelays.label(ms)),
+                    icon = TmIcons.Refresh,
+                    enabled = ms != 0L,
+                    group = Group.Timing,
+                ) { nudge(0) }
+            )
+        }
     }
 
     private fun styleLines(host: TrackPickerHost, onInPlace: () -> Unit, icon: ImageVector): List<Line> {

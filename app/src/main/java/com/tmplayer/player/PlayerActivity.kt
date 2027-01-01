@@ -406,6 +406,21 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private val subtitleFiles = SubtitleFiles(this, { player }, { showGestureFeedback(it) })
     private val chatSubtitleLoader = ChatSubtitleLoader(subtitleFiles)
 
+    // Automatic subtitle sync: the switch and remembered corrections, the reference line
+    // starts read from a downloaded file's embedded tracks, the lines heard live from an
+    // embedded track, and the outside subtitle now showing with the correction applied to it.
+    private val subtitleSyncStore by lazy { SubtitleSyncStore(this) }
+    @Volatile private var syncReferenceTracks: List<List<Double>> = emptyList()
+    private val syncHeardStarts = mutableListOf<Double>()
+    private var syncExternalFile: File? = null
+    private var syncExternalLabel: String = ""
+    private var syncExternalCues: List<SubtitleCues.Cue> = emptyList()
+    private var syncCorrection: SubtitleSync.Correction? = null
+    private var syncFirstTap: SubtitleSync.Tap? = null
+    private var syncPrepareFailedWithReference = false
+    private var syncApplyingOwn = false
+    private var syncAutoTries = 0
+
     /** The viewer's Downmix to stereo answer, or null for the device default. See [AudioDownmix.wanted]. */
     private var downmixChoice: Boolean? = null
 
@@ -675,6 +690,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         suggestTarget = null
         suggestCurrent = null
         suggestRejected.clear()
+        syncAutoTries = 0
         suggestLanguage = (plan.subtitles as? SubtitlePlan.On)?.language
             ?: (plan.subtitles as? SubtitlePlan.IfForeignAudio)?.language
             ?: prefs.subtitleLanguage
@@ -790,6 +806,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private suspend fun tryNextSuggestion(online: OnlineSubtitles, target: SubtitleTarget, language: String) {
         val candidates = com.tmplayer.online.SubtitleSuggestion.candidates(
             suggestHits, language, suggestRejected, allowMachine = online.store.now.includeMachine,
+            videoName = target.fileName,
         )
         val hit = candidates.firstOrNull()
         if (hit == null) {
@@ -805,6 +822,15 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             is com.tmplayer.online.DownloadResult.Done -> {
                 if (isFinishing || isDestroyed || player == null) return
                 subtitleFiles.attachFile(done.file, done.label)
+                // Shown at once, as the viewer should not wait on sync. But when a reference
+                // exists and this file would not line up with it, it is likely another
+                // release: try the next candidate, a few at most so the quota is respected.
+                if (syncPrepareFailedWithReference && syncAutoTries < 3 && candidates.size > 1) {
+                    syncAutoTries++
+                    suggestRejected += com.tmplayer.online.SubtitleSuggestion.keyOf(hit)
+                    tryNextSuggestion(online, target, language)
+                    return
+                }
                 suggestCurrent = hit
                 val source = com.tmplayer.online.SubtitleSuggestion.sourceOf(hit)
                 val name = OnlineSubtitles.languageName(hit.language)
@@ -2221,6 +2247,7 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
         subtitleFiles.onAttached = { file ->
             if (hasMessage()) SubtitleMemory.at(this).remember(SubtitleMemory.keyOf(chatId, messageId), file.absolutePath)
         }
+        subtitleFiles.prepare = { file, label -> prepareSubtitleSync(file, label) }
     }
 
     private val castHooks = object : PlayerCast.Hooks {
@@ -2526,6 +2553,16 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             // reached.
             val downloaded = if (joined) null else downloadedEarly
             downloadedVideo = downloaded
+            // The embedded subtitle line starts of a downloaded file, for automatic sync.
+            syncReferenceTracks = emptyList()
+            syncHeardStarts.clear()
+            downloaded?.file?.let { localFile ->
+                lifecycleScope.launch {
+                    syncReferenceTracks = withContext(Dispatchers.IO) {
+                        runCatching { com.tmplayer.cast.MkvSubtitleTimes.of(localFile) }.getOrDefault(emptyList())
+                    }
+                }
+            }
             if (joined) {
                 // Decided for every piece in [prepareJoined].
             } else if (downloaded != null) {
@@ -5178,6 +5215,15 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
     private val playerListener = object : Player.Listener {
         override fun onCues(cueGroup: CueGroup) {
             showCues(scaledForPicture(cueGroup.cues))
+            // Lines heard from an embedded track are a reference for automatic sync. An
+            // outside file's own lines are not: they are the thing being lined up.
+            if (cueGroup.cues.isNotEmpty() && !selectedTextIsExternal()) {
+                val atSec = cueGroup.presentationTimeUs / 1_000_000.0
+                if (atSec >= 0 && (syncHeardStarts.lastOrNull()?.let { atSec - it > 0.5 } != false)) {
+                    syncHeardStarts += atSec
+                    if (syncHeardStarts.size > 4000) syncHeardStarts.removeAt(0)
+                }
+            }
             if (!firstCuesLogged && cueGroup.cues.isNotEmpty()) {
                 firstCuesLogged = true
                 val pictures = cueGroup.cues.count { it.bitmap != null }
@@ -6700,6 +6746,140 @@ class PlayerActivity : FragmentActivity(), TrackPickerHost {
             val (chat, message, delays) = Triple(chatId, messageId, syncDelays)
             lifecycleScope.launch { runCatching { settings.setSyncDelays(chat, message, delays) } }
         }
+    }
+
+    override fun autoSyncNow(): Boolean = runCatching { subtitleSyncStore.autoSync }.getOrDefault(true)
+
+    override fun setAutoSync(value: Boolean) {
+        runCatching { subtitleSyncStore.autoSync = value }
+    }
+
+    /** Whether the text track showing now is a file laid over the video, not an embedded one. */
+    private fun selectedTextIsExternal(): Boolean {
+        val exo = player ?: return false
+        return tracksOfType(exo.currentTracks, C.TRACK_TYPE_TEXT)
+            .any { (group, index) ->
+                group.isTrackSelected(index) &&
+                    group.getTrackFormat(index).id?.contains("external-") == true
+            }
+    }
+
+    private fun syncKey(label: String): String =
+        (if (hasMessage()) "$chatId:$messageId" else mediaTitle) + "|" + label
+
+    private fun syncFingerprint(): String =
+        SubtitleSyncMemory.fingerprintOf(mediaTitle, fileSizeBytes)
+
+    /**
+     * An outside subtitle file on its way over the video: read its lines, line them up against
+     * the video (a remembered correction for this release first, then the embedded tracks'
+     * line starts, then lines heard live), and hand back a retimed copy. When nothing can be
+     * proved, the file goes over as it came and the viewer is told plainly, once, that the
+     * timing is theirs to set. The manual delay lines keep working on top either way.
+     */
+    private fun prepareSubtitleSync(file: File, label: String): File {
+        syncPrepareFailedWithReference = false
+        if (syncApplyingOwn) return file
+        val extension = ExternalSubtitle.extensionOf(file.name)
+        if (extension !in setOf("srt", "vtt", "ass", "ssa")) return file
+        val text = runCatching {
+            if (file.length() > ExternalSubtitle.MAX_BYTES) return file
+            SubtitleCues.repairMojibake(file.readText())
+        }.getOrNull() ?: return file
+        val cues = SubtitleCues.parse(text, extension)
+        if (cues.isEmpty()) return file
+        syncExternalFile = file
+        syncExternalLabel = label
+        syncExternalCues = cues
+        syncFirstTap = null
+        val key = syncKey(label)
+        val fingerprint = syncFingerprint()
+        val remembered = runCatching {
+            subtitleSyncStore.memory().correctionFor(key, fingerprint)
+        }.getOrNull()
+        val correction = remembered ?: if (autoSyncNow()) {
+            val starts = cues.map { it.startSec }
+            syncReferenceTracks.firstNotNullOfOrNull { reference ->
+                SubtitleSync.match(starts, reference)
+            } ?: SubtitleSync.matchHeard(starts, syncHeardStarts)
+        } else {
+            null
+        }
+        if (correction == null) {
+            syncCorrection = null
+            if (autoSyncNow() && (syncReferenceTracks.isNotEmpty() || syncHeardStarts.size >= 6)) {
+                syncPrepareFailedWithReference = true
+                showGestureFeedback(L.tracksSyncFailed)
+            }
+            return if (text != runCatching { file.readText() }.getOrNull()) {
+                writeSyncedCopy(text, extension) ?: file
+            } else {
+                file
+            }
+        }
+        syncCorrection = correction
+        if (remembered == null) {
+            runCatching { subtitleSyncStore.remember(key, fingerprint, correction) }
+        }
+        showGestureFeedback(
+            L.tracksSyncFound(SyncDelays.label((correction.offsetSec * 1000).toLong()))
+        )
+        if (correction.isIdentity) return file
+        return writeSyncedCopy(SubtitleCues.retime(text, extension, correction), extension) ?: file
+    }
+
+    /** A retimed copy in the subtitle cache, or null when it cannot be written. */
+    private fun writeSyncedCopy(text: String, extension: String): File? = runCatching {
+        val folder = File(cacheDir, "subtitles").apply { mkdirs() }
+        File(folder, "synced-${System.currentTimeMillis()}.$extension").apply { writeText(text) }
+    }.getOrNull()
+
+    /**
+     * "Sync by lines": the viewer taps as the line on screen is heard. The first tap moves the
+     * whole file so that line lands on the tap; a second tap minutes later also fixes the
+     * drift. The correction is remembered for this release, like an automatic one.
+     */
+    override fun syncByLines() {
+        val exo = playing ?: player ?: return
+        val original = syncExternalFile ?: return
+        val cues = syncExternalCues
+        if (cues.isEmpty()) return
+        val positionSec = exo.currentPosition / 1000.0
+        val current = syncCorrection ?: SubtitleSync.Correction(0.0)
+        val cue = cues.minByOrNull { kotlin.math.abs(current.shownAt(it.startSec) - positionSec) }
+            ?: return
+        if (kotlin.math.abs(current.shownAt(cue.startSec) - positionSec) > 30.0) return
+        val tap = SubtitleSync.Tap(cue.startSec, positionSec)
+        val first = syncFirstTap
+        val correction = if (first != null && cue.startSec - first.cueSec > 240.0) {
+            SubtitleSync.fromTaps(first, tap) ?: return
+        } else {
+            syncFirstTap = tap
+            SubtitleSync.Correction(
+                offsetSec = current.offsetSec + (positionSec - current.shownAt(cue.startSec)),
+                scale = current.scale,
+                score = 1.0,
+                hits = 1,
+            )
+        }
+        if (first != null && cue.startSec - first.cueSec > 240.0) syncFirstTap = null
+        syncCorrection = correction
+        runCatching {
+            subtitleSyncStore.remember(syncKey(syncExternalLabel), syncFingerprint(), correction)
+        }
+        val extension = ExternalSubtitle.extensionOf(original.name)
+        val text = runCatching { SubtitleCues.repairMojibake(original.readText()) }.getOrNull() ?: return
+        val retimed = writeSyncedCopy(SubtitleCues.retime(text, extension, correction), extension)
+            ?: return
+        syncApplyingOwn = true
+        try {
+            subtitleFiles.attachFile(retimed, syncExternalLabel)
+        } finally {
+            syncApplyingOwn = false
+        }
+        showGestureFeedback(
+            L.tracksSyncFound(SyncDelays.label((correction.offsetSec * 1000).toLong()))
+        )
     }
 
     override fun subtitleStyleNow(): SubtitleStyle = subtitleStyle

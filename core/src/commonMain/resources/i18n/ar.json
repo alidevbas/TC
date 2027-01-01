@@ -3645,6 +3645,8 @@
   },
   "tracks": {
     "audio_language": "لغة الصوت",
+    "auto_sync": "مزامنة الترجمة تلقائياً",
+    "auto_sync_detail": "مواءمة الترجمة الخارجية مع هذا الفيديو وحفظ التصحيح",
     "background_box": "مربع الخلفية",
     "channels": "{count} قناة",
     "choose_file": "اختر ملف ترجمة: .srt أو .ass أو .ssa أو .vtt أو .sub",
@@ -3681,6 +3683,10 @@
     "subtitles": "الترجمة",
     "subtitles_earlier": "تقديم الترجمة",
     "subtitles_later": "تأخير الترجمة",
+    "sync_by_lines": "المزامنة بالجُمل",
+    "sync_by_lines_detail": "انقر عند سماع الجملة المعروضة؛ وانقر لاحقاً لإصلاح الانحراف",
+    "sync_failed": "تعذّرت المزامنة التلقائية؛ الضبط اليدوي متاح",
+    "sync_found": "تمت مزامنة الترجمة: {delay}",
     "track_number": "المسار {number}"
   },
   "trailer": {

@@ -3689,6 +3689,8 @@
   },
   "tracks": {
     "audio_language": "Audio language",
+    "auto_sync": "Sync subtitles automatically",
+    "auto_sync_detail": "Line an outside subtitle up with this video and remember the correction",
     "background_box": "Background box",
     "channels": "{count}ch",
     "choose_file": "Choose a subtitle file: .srt, .ass, .ssa, .vtt or .sub",
@@ -3725,6 +3727,10 @@
     "subtitles": "Subtitles",
     "subtitles_earlier": "Show subtitles earlier",
     "subtitles_later": "Show subtitles later",
+    "sync_by_lines": "Sync by lines",
+    "sync_by_lines_detail": "Tap when you hear the line on screen; tap again later to fix drift",
+    "sync_failed": "Could not sync automatically; timing is yours to set",
+    "sync_found": "Subtitles synced: {delay}",
     "track_number": "Track {number}"
   },
   "trailer": {
