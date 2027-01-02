@@ -19,14 +19,6 @@ interface TrackPickerHost {
 
     fun stepDelay(trackType: Int, direction: Int)
 
-    /** Whether an outside subtitle is lined up against the video by itself. On by default. */
-    fun autoSyncNow(): Boolean = true
-
-    fun setAutoSync(value: Boolean) = Unit
-
-    /** "Sync by lines": the viewer taps as the line on screen is heard. */
-    fun syncByLines() = Unit
-
     fun subtitleStyleNow(): SubtitleStyle
 
     fun changeSubtitleStyle(style: SubtitleStyle)

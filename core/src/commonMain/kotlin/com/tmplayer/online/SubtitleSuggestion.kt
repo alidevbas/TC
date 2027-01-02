@@ -1,6 +1,5 @@
 package com.tmplayer.online
 
-import com.tmplayer.player.SubtitleSync
 import com.tmplayer.player.TrackLanguages
 
 /**
@@ -94,7 +93,6 @@ object SubtitleSuggestion {
         language: String?,
         rejected: Set<String>,
         allowMachine: Boolean = false,
-        videoName: String = "",
     ): List<SubtitleHit> {
         if (language.isNullOrBlank()) return emptyList()
         return hits
@@ -103,19 +101,6 @@ object SubtitleSuggestion {
             .withIndex()
             .sortedWith(
                 compareByDescending<IndexedValue<SubtitleHit>> { it.value.hashMatch }
-                    // The exact release first, the known wrong kinds last: the subtitle that
-                    // needs no timing correction beats one automatic sync has to rescue.
-                    .thenByDescending {
-                        SubtitleSync.fitScore(
-                            hashMatch = it.value.hashMatch,
-                            releaseName = it.value.release.ifBlank { it.value.fileName },
-                            videoName = videoName,
-                            forced = it.value.release.contains("forced", ignoreCase = true),
-                            machine = it.value.machine,
-                            hearingImpaired = it.value.hearingImpaired,
-                            downloads = it.value.downloads,
-                        )
-                    }
                     .thenBy { it.value.hearingImpaired }
                     .thenBy { it.index },
             )
